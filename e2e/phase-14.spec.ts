@@ -399,6 +399,37 @@ test.describe('Phase 14: project drawer', () => {
     await expect.poll(top).toBe(0);
   });
 
+  test('desktop: the list still works beside the drawer, and Close stays in reach', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Desktop drawer');
+    await open(page, 'envelope');
+    await page.locator('.projects-row-btn').first().click();
+    const title = page.locator('#project-overlay-title');
+    await expect(title).toHaveText('White house with car porch');
+
+    // Scrolling over the list scrolls the open project; the Close button does not leave
+    const second = await page.locator('.projects-row-item').nth(1).boundingBox();
+    if (!second) throw new Error('no second row');
+    await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2);
+    await page.mouse.wheel(0, 600);
+    const scroller = page.locator('.project-overlay-scroll-container');
+    await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(300);
+    await expect(page.locator('.project-overlay-close-btn')).toBeInViewport({ ratio: 1 });
+
+    // A click on another row opens that project, from its top
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(title).toHaveText('House with paved forecourt');
+    await expect.poll(() => scroller.evaluate((e) => e.scrollTop)).toBe(0);
+    expect(await page.evaluate(() => location.hash)).toBe('#project-house-paved-forecourt');
+
+    // A click on the empty part of the list side closes
+    await page.mouse.click(8, (page.viewportSize()?.height ?? 800) - 8);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
   test('mobile: full-screen bottom sheet', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Phones only');
     await open(page, 'project-white-house-car-porch');

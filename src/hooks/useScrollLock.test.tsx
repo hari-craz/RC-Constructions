@@ -32,6 +32,9 @@ describe('useScrollLock', () => {
     const hook1 = renderHook(() => useScrollLock(true), { wrapper });
     expect(getScrollLockCount()).toBe(1);
     expect(mockStop).toHaveBeenCalledTimes(1);
+    // Both, or the page still scrolls behind a dialog when there is no smooth scroller
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('hidden');
 
     const hook2 = renderHook(() => useScrollLock(true), { wrapper });
     expect(getScrollLockCount()).toBe(2);
@@ -46,5 +49,6 @@ describe('useScrollLock', () => {
     hook2.unmount();
     expect(getScrollLockCount()).toBe(0);
     expect(mockStart).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.style.overflow).toBe('');
   });
 });

@@ -3,15 +3,26 @@ import { useScroll } from './useScroll';
 
 let lockCount = 0;
 
+/*
+ * The page root clips its x overflow, so hiding overflow on the body alone does not stop the page
+ * scrolling: the root has to be locked too. The gutter stays, so nothing shifts sideways.
+ */
+function setPageLocked(locked: boolean) {
+  const root = document.documentElement;
+  // Only a scrollbar that takes width needs its space kept; measured before it is hidden
+  const hasScrollbar = locked && window.innerWidth > root.clientWidth && root.clientWidth > 0;
+  root.style.scrollbarGutter = hasScrollbar ? 'stable' : '';
+  root.style.overflow = locked ? 'hidden' : '';
+  document.body.style.overflow = locked ? 'hidden' : '';
+}
+
 export function getScrollLockCount(): number {
   return lockCount;
 }
 
 export function resetScrollLockCount(): void {
   lockCount = 0;
-  if (typeof document !== 'undefined') {
-    document.body.style.overflow = '';
-  }
+  if (typeof document !== 'undefined') setPageLocked(false);
 }
 
 export function useScrollLock(locked: boolean = true): void {
@@ -23,7 +34,7 @@ export function useScrollLock(locked: boolean = true): void {
     lockCount++;
     if (lockCount === 1) {
       lenis?.stop();
-      document.body.style.overflow = 'hidden';
+      setPageLocked(true);
     }
 
     return () => {
@@ -31,7 +42,7 @@ export function useScrollLock(locked: boolean = true): void {
       if (lockCount <= 0) {
         lockCount = 0;
         lenis?.start();
-        document.body.style.overflow = '';
+        setPageLocked(false);
       }
     };
   }, [locked, lenis]);

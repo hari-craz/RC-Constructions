@@ -216,6 +216,10 @@ export function Projects() {
     if (nextProj) {
       setOverlayProjectId(nextProj.id);
       setActiveProjectId(nextProj.id);
+      // Closing returns focus to the row of the project that was last shown
+      triggerRef.current = document.querySelector<HTMLElement>(
+        `[data-project-id="${nextProj.id}"] button`,
+      );
       const targetHash = `#project-${nextProj.slug}`;
       if (window.location.hash !== targetHash) {
         history.replaceState(null, '', targetHash);

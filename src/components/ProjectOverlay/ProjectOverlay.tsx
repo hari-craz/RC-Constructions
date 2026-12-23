@@ -186,6 +186,24 @@ export function ProjectOverlay({
     return null;
   }
 
+  // Wide screens: the list beside the drawer is inert (this is a modal dialog), so its clicks and
+  // wheel land on the clear backdrop. A click on a row opens that project, elsewhere closes.
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    const row = [...document.querySelectorAll<HTMLElement>('.projects-row-item')].find((item) => {
+      const r = item.getBoundingClientRect();
+      return (
+        e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
+      );
+    });
+    const id = row?.dataset.projectId;
+    if (id) onSelectProject(id);
+    else onClose();
+  };
+  const handleBackdropWheel = (e: React.WheelEvent) => {
+    // Line-based wheels report rows, not pixels
+    scrollRef.current?.scrollBy({ top: e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY });
+  };
+
   const allProjects = PROJECTS_CONTENT.projects;
   const currentIndex = allProjects.findIndex((p) => p.id === project.id);
   const prevProject = allProjects[(currentIndex - 1 + allProjects.length) % allProjects.length];
@@ -219,12 +237,23 @@ export function ProjectOverlay({
       <div
         ref={backdropRef}
         className="project-overlay-backdrop"
-        onClick={onClose}
+        onClick={handleBackdropClick}
+        onWheel={handleBackdropWheel}
         aria-hidden="true"
       />
 
       {/* Riser Sheet */}
       <div ref={sheetRef} className="project-overlay-sheet">
+        {/* Outside the scrolling content, so it stays in reach */}
+        <button
+          ref={closeBtnRef}
+          type="button"
+          className="project-overlay-close-btn"
+          onClick={onClose}
+          aria-label="Close project detail"
+        >
+          Close
+        </button>
         {/* data-lenis-prevent: the paused page scroller would otherwise swallow wheel and trackpad */}
         <div ref={scrollRef} className="project-overlay-scroll-container" data-lenis-prevent>
           <header className="project-overlay-header">
@@ -232,16 +261,6 @@ export function ProjectOverlay({
               {project.name}
             </h2>
             <p className="project-overlay-role">{project.summary}</p>
-
-            <button
-              ref={closeBtnRef}
-              type="button"
-              className="project-overlay-close-btn"
-              onClick={onClose}
-              aria-label="Close project detail"
-            >
-              Close
-            </button>
           </header>
 
           {specs.length > 0 && (
