@@ -87,7 +87,7 @@
   transform: scale(1.03);
 }
 
-/* Each row fades up as it comes into view, where the browser can drive it from the scroll */
+/* Each row fades in as it comes into view, where the browser can drive it from the scroll */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .gallery-row {
@@ -101,7 +101,6 @@
 @keyframes gallery-in {
   from {
     opacity: 0.2;
-    transform: translateY(var(--space-6));
   }
 }
 
