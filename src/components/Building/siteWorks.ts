@@ -49,41 +49,39 @@ const group = (attrs: Record<string, number | string>, shapes: SiteShape[]): Sit
 const range = (from: number, to: number, step: number) =>
   Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
+/*
+ * The rooftop stays low: the width dimension line runs just above it (y 36), and its label sits
+ * between the line and the roof, in the middle. Nothing rises above y 44 or into x 515 to 615.
+ */
 const RAIL_Y = BUILDING_TOP - 14;
+const rail = (from: number, to: number) =>
+  `M${from} ${RAIL_Y}H${to}${range(from, to, 35)
+    .map((x) => `M${x} ${RAIL_Y}V${BUILDING_TOP}`)
+    .join('')}`;
 
 export const ROOF_WORKS: readonly SiteItem[] = [
   {
-    id: 'headroom',
+    id: 'roof-access',
     rise: true,
     shapes: [
-      rect('wall', 872, 26, 76, BUILDING_TOP - 26),
-      rect('mass', 866, 20, 88, 6),
-      rect('open', 898, 40, 24, BUILDING_TOP - 40),
+      rect('wall', 884, 48, 56, BUILDING_TOP - 48),
+      rect('mass', 880, 44, 64, 4),
+      rect('open', 902, 54, 20, BUILDING_TOP - 54),
     ],
   },
+  { id: 'parapet-rail', rise: true, shapes: [path(rail(160, 515)), path(rail(615, 860))] },
   {
     id: 'water-tank',
     rise: true,
-    shapes: [path(`M224 ${BUILDING_TOP}V52M260 ${BUILDING_TOP}V52`), rect('mass', 212, 28, 60, 24)],
+    shapes: [path(`M220 ${BUILDING_TOP}V62M264 ${BUILDING_TOP}V62`), rect('mass', 208, 46, 68, 18)],
   },
   {
     id: 'solar-panels',
     rise: true,
-    shapes: range(400, 640, 80).flatMap((x) => [
-      path(`M${x + 12} ${BUILDING_TOP}V63M${x + 54} ${BUILDING_TOP}V52`),
-      path(`M${x} 64L${x + 66} 42L${x + 66} 48L${x} 70Z`, 'mass'),
+    shapes: [322, 406, 650, 734].flatMap((x) => [
+      path(`M${x + 12} ${BUILDING_TOP}V63M${x + 54} ${BUILDING_TOP}V54`),
+      path(`M${x} 62L${x + 66} 46L${x + 66} 52L${x} 68Z`, 'mass'),
     ]),
-  },
-  {
-    id: 'parapet-rail',
-    rise: true,
-    shapes: [
-      path(
-        `M160 ${RAIL_Y}H860${range(160, 860, 35)
-          .map((x) => `M${x} ${RAIL_Y}V${BUILDING_TOP}`)
-          .join('')}`,
-      ),
-    ],
   },
 ];
 

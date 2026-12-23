@@ -5,10 +5,9 @@
  * (viewBox 1020 wide) and about 95% of the screen width on phones (viewBox 840 wide).
  */
 export const VIEWBOXES = {
-  /* Both leave sky above the roof for the rooftop works and the width dimension */
-  desktop: { x: 60, y: -50, width: 1020, height: 850 },
+  desktop: { x: 60, y: -20, width: 1020, height: 820 },
   /** Below 1024 px the drawing is centred in a full-screen layer (so it is wider than the frame). */
-  mobile: { x: 140, y: -50, width: 840, height: 850 },
+  mobile: { x: 140, y: -20, width: 840, height: 820 },
 } as const;
 export const GROUND_Y = 620;
 export const SLAB_THICKNESS = 12;

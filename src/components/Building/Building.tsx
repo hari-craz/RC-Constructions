@@ -660,8 +660,7 @@ export function Building({ className = '' }: BuildingProps) {
   const view = phone ? VIEWBOXES.mobile : VIEWBOXES.desktop;
   const frameWidth = FRAME.right - FRAME.left;
   const dimX = FRAME.right + 28;
-  // Above the rooftop works
-  const dimWidthY = BUILDING_TOP - 82;
+  const dimWidthY = BUILDING_TOP - 34;
 
   return (
     <>

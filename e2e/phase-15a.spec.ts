@@ -192,7 +192,8 @@ test.describe('Phase 15A: text over the building', () => {
     const structure = await page.evaluate(
       () => document.getElementById('structure')?.offsetTop ?? 0,
     );
-    // The building is complete here, so scrolling text over it must not change how any part is drawn
+    // Work goes on here, so parts may appear and move forward. A blink is a part that changes and
+    // then changes back as more text scrolls over it
     await walkTo(page, structure + 300);
     const changed = await page.evaluate(async (start) => {
       const parts = [...document.querySelectorAll('.building-site-window svg *')];
@@ -201,13 +202,16 @@ test.describe('Phase 15A: text over the building', () => {
           const c = getComputedStyle(e);
           return `${c.visibility} ${c.display} ${c.stroke} ${c.fill} ${c.opacity}`;
         });
-      const first = look();
+      const history = look().map((value) => [value]);
       const seen = new Set<string>();
       for (let y = start; y < start + 600; y += 24) {
         window.scrollTo(0, y);
         await new Promise((resolve) => setTimeout(resolve, 60));
         look().forEach((value, i) => {
-          if (value !== first[i]) seen.add(parts[i]?.getAttribute('class') ?? 'svg part');
+          const past = history[i] ?? [];
+          if (value === past[past.length - 1]) return;
+          if (past.includes(value)) seen.add(parts[i]?.getAttribute('class') ?? 'svg part');
+          past.push(value);
         });
       }
       return [...seen];

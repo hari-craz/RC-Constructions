@@ -12,6 +12,23 @@ async function open(page: Page, id: string) {
   await page.waitForTimeout(1600);
 }
 
+/** Wait until the scrubbed timelines are all set up: the published state stops changing. */
+async function settled(page: Page) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const root = page.locator('.building-site-window');
+        const now = (await root.getAttribute('data-part-progress')) ?? '';
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [700], timeout: 15_000 },
+    )
+    .toBe(true);
+}
+
 test.describe('Phase 11 — building as protagonist', () => {
   test('site window: constant surface, building fills at least 55% x 60% of the viewport', async ({
     page,
@@ -123,6 +140,7 @@ test.describe('Phase 11 — building as protagonist', () => {
 
     // Everything is complete once Work delivered has run its course (Services is beside it)
     await open(page, 'structure');
+    await settled(page);
     const ref = await measure();
     expect(ref.paneFills).toHaveLength(15);
     // Below 1024 px the finished building is lit in a flat muted amber once Work delivered is behind

@@ -49,6 +49,23 @@ async function open(page: Page, id: string) {
   await page.waitForTimeout(1600);
 }
 
+/** Wait until the scrubbed timelines are all set up: the published state stops changing. */
+async function settled(page: Page) {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const root = page.locator('.building-site-window');
+        const now = (await root.getAttribute('data-part-progress')) ?? '';
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [700], timeout: 15_000 },
+    )
+    .toBe(true);
+}
+
 const windowAttr = (page: Page, name: string) =>
   page.locator('.building-site-window').getAttribute(name);
 
@@ -259,6 +276,7 @@ test.describe('Phase 14: stage sync', () => {
     const reached: number[] = [];
     for (const id of ['completion', 'structure', 'envelope', 'founder']) {
       await open(page, id);
+      await settled(page);
       reached.push(Number(await windowAttr(page, 'data-build-progress')));
     }
     expect(reached[1]).toBeGreaterThan(reached[0] ?? 1);
