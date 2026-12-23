@@ -158,6 +158,9 @@ export const MOTION = {
     windowSwitchDuration: 0.01,
     dimensionDrawDuration: 0.5,
     dimensionLabelDelay: 0.3,
+    /** Rooftop, external works and landscaping are built one item at a time. */
+    siteItemDuration: 0.4,
+    siteItemStagger: 0.3,
     /** The first part of the foundation (excavation) is scrubbed over at least this much scroll (viewports). */
     foundationMinViewport: 0.25,
   },

@@ -39,6 +39,7 @@
     "src/lib/model3d/render.ts",
     "src/lib/buildingStatic.ts",
     "src/components/Building/geometry.ts",
+    "src/components/Building/siteWorks.ts",
     "src/lib/model3d/staticSvg.ts"
   ]
 }

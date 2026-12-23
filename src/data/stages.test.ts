@@ -24,7 +24,7 @@ describe('story order and stage map', () => {
     ]);
   });
 
-  it('has six building stages in build order', () => {
+  it('has eight building stages in build order', () => {
     expect(STAGES.map((s) => s.id)).toEqual([
       'survey',
       'foundation',
@@ -32,6 +32,8 @@ describe('story order and stage map', () => {
       'envelope',
       'fitout',
       'completion',
+      'external',
+      'landscape',
     ]);
   });
 
@@ -58,12 +60,12 @@ describe('story order and stage map', () => {
     expect(isSiteWindowVisible('about')).toBe(true);
   });
 
-  it('holds the finished building while Services and Projects are read', () => {
+  it('carries on with outside work while Services and Projects are read', () => {
     expect(getStageInView('hero')).toBe('survey');
     expect(getStageInView('foundation')).toBe('foundation');
     expect(getStageInView('gallery')).toBe('foundation');
-    expect(getStageInView('structure')).toBe('completion');
-    expect(getStageInView('envelope')).toBe('completion');
+    expect(getStageInView('structure')).toBe('external');
+    expect(getStageInView('envelope')).toBe('landscape');
   });
 
   it('lists indicator sections in page order and resolves the about alias', () => {

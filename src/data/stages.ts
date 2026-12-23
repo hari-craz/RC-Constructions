@@ -1,4 +1,12 @@
-export type StageId = 'survey' | 'foundation' | 'structure' | 'envelope' | 'fitout' | 'completion';
+export type StageId =
+  | 'survey'
+  | 'foundation'
+  | 'structure'
+  | 'envelope'
+  | 'fitout'
+  | 'completion'
+  | 'external'
+  | 'landscape';
 
 type Tone = 'dark' | 'light' | 'concrete' | 'raised';
 
@@ -108,6 +116,8 @@ export const STAGES: readonly { id: StageId; parts: number }[] = [
   { id: 'envelope', parts: 1 },
   { id: 'fitout', parts: 1 },
   { id: 'completion', parts: 2 },
+  { id: 'external', parts: 1 },
+  { id: 'landscape', parts: 1 },
 ];
 
 /**
@@ -116,7 +126,8 @@ export const STAGES: readonly { id: StageId; parts: number }[] = [
  * pre-construction steps and complete it (part 1: footings, plinth, slab, level marks); step 4
  * raises the structure, step 5 closes the envelope, step 6 is the fit-out. Work delivered then
  * draws the completion in two parts: the name plate and dimension lines first, then the windows
- * are lit once its headline is centred.
+ * are lit once its headline is centred. Work then carries on outside: external works while
+ * Services is read and landscaping while Projects is read.
  */
 export const PROCESS_STEP_STAGES: readonly { stage: StageId; part: number }[] = [
   { stage: 'foundation', part: 1 },
@@ -134,10 +145,10 @@ const STAGE_IN_VIEW: Record<string, StageId> = {
   gallery: 'foundation',
   fitout: 'fitout',
   completion: 'completion',
-  structure: 'completion',
-  envelope: 'completion',
-  founder: 'completion',
-  contact: 'completion',
+  structure: 'external',
+  envelope: 'landscape',
+  founder: 'landscape',
+  contact: 'landscape',
 };
 
 export function getSectionById(sectionId: string): SectionConfig | undefined {

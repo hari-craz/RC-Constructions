@@ -30,16 +30,16 @@ One 12-column grid governs the page (`src/components/SheetStack/SheetStack.css`,
 
 The text and the building tell one story. Section ids never change (old links keep working); only the order did.
 
-| Page order | Section (id)                     | Window | The building draws                                                               |
-| ---------- | -------------------------------- | ------ | -------------------------------------------------------------------------------- |
-| 1          | Hero (`#hero`)                   | no     | Survey plan view; it fades out, then the window slides in.                       |
-| 2          | About (`#foundation`)            | yes    | Foundation: excavation, footings, plinth, ground slab, set-out pegs.             |
-| 3          | Construction process (`#fitout`) | yes    | Six steps, each its own scrubbed part (below).                                   |
-| 4          | Work delivered (`#completion`)   | yes    | Completion: lit windows, name plate, dimension lines.                            |
-| 5          | Services (`#structure`)          | yes    | Finished building (nothing left to build).                                       |
-| 6          | Projects (`#envelope`)           | yes    | Finished building, or the drawing of the project row that is hovered or focused. |
-| 7          | Founder (`#founder`)             | no     | Full width.                                                                      |
-| 8          | Contact (`#contact`)             | no     | Full width.                                                                      |
+| Page order | Section (id)                     | Window | The building draws                                                            |
+| ---------- | -------------------------------- | ------ | ----------------------------------------------------------------------------- |
+| 1          | Hero (`#hero`)                   | no     | Survey plan view; it fades out, then the window slides in.                    |
+| 2          | About (`#foundation`)            | yes    | Foundation: excavation, footings, plinth, ground slab, set-out pegs.          |
+| 3          | Construction process (`#fitout`) | yes    | Six steps, each its own scrubbed part (below).                                |
+| 4          | Work delivered (`#completion`)   | yes    | Completion: rooftop works, name plate, dimension lines, then lit windows.     |
+| 5          | Services (`#structure`)          | yes    | External works: set-out cleared, downpipe, sump, drains, compound wall, gate. |
+| 6          | Projects (`#envelope`)           | yes    | Landscaping (trees, planting, car, people), or the hovered row's cover photo. |
+| 7          | Founder (`#founder`)             | no     | Full width.                                                                   |
+| 8          | Contact (`#contact`)             | no     | Full width.                                                                   |
 
 Process step to building part (`PROCESS_STEP_STAGES` in `src/data/stages.ts`, changed in Phase 14B because steps 1 to 3 describe pre-construction work and the structure should not appear before the building starts):
 
@@ -50,10 +50,12 @@ Process step to building part (`PROCESS_STEP_STAGES` in `src/data/stages.ts`, ch
 | Process step 04                               | `structure:0` columns and core, then beams and slab, all four storeys                                     |
 | Process step 05                               | `envelope:0` walls and openings storey by storey, parapet, backfill, profile string taken down            |
 | Process step 06                               | `fitout:0` window frames and rails, then entrance, canopy and stair                                       |
-| Work delivered, until its headline is centred | `completion:0` name plate and dimension lines                                                             |
+| Work delivered, until its headline is centred | `completion:0` rooftop works, then name plate and dimension lines                                         |
 | Work delivered, headline centred onward       | `completion:1` every window lit (never before the headline is centred; tested at 390, 768 and 1440)       |
+| Services                                      | `external:0` set-out cleared, then downpipe, sump, drains, compound wall and gate                         |
+| Projects                                      | `landscape:0` trees, planting, car, people; complete when Projects has been scrolled through              |
 
-There are seven scrubbed parts in all: foundation 2, structure 1, envelope 1, fit-out 1, completion 2. The step copy was not changed.
+There are nine scrubbed parts in all: foundation 2, structure 1, envelope 1, fit-out 1, completion 2, external 1, landscape 1. The step copy was not changed.
 
 ### Site camera
 
@@ -68,7 +70,7 @@ Ranges are bound to section bounding boxes (`src/components/Building/stageSync.t
 3. The building is never static for more than one step-height of scroll while a mapped section scrolls.
 4. Reverse scrolling un-builds exactly (scrubbed, no snap), and anchor jumps land on the same state as scrolling there (function-based `start` and `end` with `invalidateOnRefresh`).
 
-State is published on the window for tests and styles: `data-stage` (the stage in progress), `data-stage-progress` (0-1 within it), `data-build-progress` (0-1 overall), `data-part-progress` (seven comma-separated values), `data-preview`, and `data-static` under reduced motion. The header takes its window colours only when the window has fully arrived (`data-window-in` on `<html>`).
+State is published on the window for tests and styles: `data-stage` (the stage in progress), `data-stage-progress` (0-1 within it), `data-build-progress` (0-1 overall), `data-part-progress` (nine comma-separated values), `data-preview`, and `data-static` under reduced motion. The header takes its window colours only when the window has fully arrived (`data-window-in` on `<html>`).
 
 ### Hero to building morph (Phase 14D)
 

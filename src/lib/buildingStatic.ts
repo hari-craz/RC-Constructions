@@ -18,10 +18,26 @@ import {
   storeyBounds,
   wallBounds,
 } from '../components/Building/geometry';
+import {
+  EXTERNAL_WORKS,
+  LANDSCAPE,
+  ROOF_WORKS,
+  type SiteItem,
+} from '../components/Building/siteWorks';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const rect = (cls: string, x: number, y: number, w: number, h: number) =>
   `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+
+/** The rooftop, external works and landscaping, from the same data as the scrolled drawing. */
+const siteWorks = (items: readonly SiteItem[]) =>
+  items
+    .flatMap((item) => item.shapes)
+    .map(({ tag, role, attrs }) => {
+      const list = Object.entries(attrs).map(([name, value]) => `${name}="${value}"`);
+      return `<${tag} class="sb-w-${role}" ${list.join(' ')}/>`;
+    })
+    .join('');
 
 /**
  * The finished building (all stages complete, every window lit) as a standalone SVG string. It is
@@ -96,5 +112,6 @@ export function staticBuildingSvg(companyName: string): string {
   );
   // Ground line over everything
   parts.push(`<path class="sb-ground" d="M${vb.x - 200} ${GROUND_Y}H${vb.x + vb.width + 200}"/>`);
+  parts.push(siteWorks(ROOF_WORKS), siteWorks(EXTERNAL_WORKS), siteWorks(LANDSCAPE));
   return `<svg class="sb-svg" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" role="img" aria-label="The finished building, four storeys, with its windows lit" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
 }

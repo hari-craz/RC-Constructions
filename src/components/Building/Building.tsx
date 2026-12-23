@@ -48,6 +48,8 @@ import {
   storeyBounds,
   wallBounds,
 } from './geometry';
+import { SiteItems } from './SiteItems';
+import { EXTERNAL_WORKS, LANDSCAPE, ROOF_WORKS } from './siteWorks';
 import { centreScroll, sheetEndScroll, sheetTop } from './stageSync';
 import './Building.css';
 
@@ -201,7 +203,7 @@ export function Building({ className = '' }: BuildingProps) {
       root.dataset.stage = 'survey';
       root.dataset.stageProgress = '0';
       root.dataset.buildProgress = '0';
-      root.dataset.partProgress = '0,0,0,0,0,0,0';
+      root.dataset.partProgress = '0,0,0,0,0,0,0,0,0';
 
       // Staggered fromTo tweens only render their first target's start state up front, so a
       // stagger is laid out as explicit per-element positions on the scrubbed timeline.
@@ -313,6 +315,33 @@ export function Building({ className = '' }: BuildingProps) {
       const completionWindowsRange = (): [number, number] => {
         const start = completionPlateRange()[1];
         return [start, Math.max(centred(completionSheet()), start + 1)];
+      };
+
+      // Outside work carries on while Services and then Projects are read, ending when Projects
+      // has been scrolled through
+      const externalRange = (): [number, number] => {
+        const start = completionWindowsRange()[1];
+        return [start, Math.max(sheetTop(section(PROJECTS_SECTION.sectionId)), start + 1)];
+      };
+      const landscapeRange = (): [number, number] => {
+        const start = externalRange()[1];
+        return [start, Math.max(sheetEndScroll(section(PROJECTS_SECTION.sectionId)), start + 1)];
+      };
+      // One item after another: built things rise from their base, the rest fade in
+      const buildItems = (tl: gsap.core.Timeline, selector: string) => {
+        all(selector).forEach((item, i) => {
+          const rise = item.dataset.rise === 'true';
+          tl.fromTo(
+            item,
+            rise ? { scaleY: 0, transformOrigin: BOTTOM_ORIGIN } : { opacity: 0 },
+            {
+              ...(rise ? { scaleY: 1 } : { opacity: 1 }),
+              duration: B.siteItemDuration,
+              ease: rise ? B.strokeEase : B.fillEase,
+            },
+            i * B.siteItemStagger,
+          );
+        });
       };
 
       // Each part's timeline is built in its own task, so setup never forms one long task
@@ -547,31 +576,33 @@ export function Building({ className = '' }: BuildingProps) {
         },
       );
 
-      // Stage 6a: Completion, part 0: name plate and the dimension lines
+      // Stage 6a: Completion, part 0: the rooftop, then the name plate and the dimension lines
       scrubPart('completion:0', completionPlateRange, (tl) => {
+        buildItems(tl, '.b-roofworks .b-site');
+        const at = tl.duration();
         tl.fromTo(
           all('.b-plate'),
           { opacity: 0 },
           { opacity: 1, duration: B.detailDuration, ease: B.fillEase },
-          0,
+          at,
         )
           .fromTo(
             all('.b-dim-vertical'),
             { scaleY: 0, transformOrigin: TOP_ORIGIN },
             { scaleY: 1, duration: B.dimensionDrawDuration, ease: B.strokeEase },
-            B.dimensionLabelDelay,
+            at + B.dimensionLabelDelay,
           )
           .fromTo(
             all('.b-dim-horizontal'),
             { scaleX: 0, transformOrigin: LEFT_ORIGIN },
             { scaleX: 1, duration: B.dimensionDrawDuration, ease: B.strokeEase },
-            B.dimensionLabelDelay,
+            at + B.dimensionLabelDelay,
           )
           .fromTo(
             all('.b-dim-label, .b-dim-tick'),
             { opacity: 0 },
             { opacity: 1, duration: B.detailDuration, ease: B.fillEase },
-            B.dimensionLabelDelay + B.dimensionDrawDuration,
+            at + B.dimensionLabelDelay + B.dimensionDrawDuration,
           );
       });
 
@@ -588,6 +619,20 @@ export function Building({ className = '' }: BuildingProps) {
         });
       });
 
+      // Stage 7: External works (Services): the set-out comes down, then pipes, wall and gate
+      scrubPart('external:0', externalRange, (tl) => {
+        tl.fromTo(
+          all('.b-setout'),
+          { opacity: 1 },
+          { opacity: 0, duration: B.siteItemDuration, ease: B.fillEase },
+          0,
+        );
+        buildItems(tl, '.b-external .b-site');
+      });
+
+      // Stage 8: Landscaping (Projects): trees, planting, a car in the drive, people
+      scrubPart('landscape:0', landscapeRange, (tl) => buildItems(tl, '.b-landscape .b-site'));
+
       return () => {
         cancelled = true;
       };
@@ -600,7 +645,8 @@ export function Building({ className = '' }: BuildingProps) {
   const view = phone ? VIEWBOXES.mobile : VIEWBOXES.desktop;
   const frameWidth = FRAME.right - FRAME.left;
   const dimX = FRAME.right + 28;
-  const dimWidthY = BUILDING_TOP - 34;
+  // Above the rooftop works
+  const dimWidthY = BUILDING_TOP - 82;
 
   return (
     <aside
@@ -635,33 +681,35 @@ export function Building({ className = '' }: BuildingProps) {
               y2={GROUND_Y - STRING_HEIGHT}
             />
             {PEGS.map((peg) => (
-              <g key={peg.x} className="b-peg">
+              <g key={peg.x} className="b-peg b-setout">
                 <rect x={peg.x - 3} y={GROUND_Y - peg.height} width={6} height={peg.height + 14} />
                 <rect x={peg.x - 16} y={GROUND_Y - peg.height} width={32} height={6} />
               </g>
             ))}
-            <g className="b-datum">
-              <line
-                x1={DATUM_STAFF.x}
-                y1={GROUND_Y}
-                x2={DATUM_STAFF.x}
-                y2={GROUND_Y - DATUM_STAFF.height}
-              />
-              {Array.from({ length: DATUM_STAFF.height / DATUM_STAFF.tickGap }, (_, i) => (
+            <g className="b-setout">
+              <g className="b-datum">
                 <line
-                  key={i}
                   x1={DATUM_STAFF.x}
-                  x2={DATUM_STAFF.x + (i % 2 === 0 ? 16 : 9)}
-                  y1={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
-                  y2={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
+                  y1={GROUND_Y}
+                  x2={DATUM_STAFF.x}
+                  y2={GROUND_Y - DATUM_STAFF.height}
                 />
-              ))}
-              <text className="b-level-label" x={DATUM_STAFF.x - 6} y={GROUND_Y + 36}>
-                0.00 m
-              </text>
-              <text className="b-level-label" x={DATUM_STAFF.x - 6} y={PIT_BOTTOM - 6}>
-                -3.20 m
-              </text>
+                {Array.from({ length: DATUM_STAFF.height / DATUM_STAFF.tickGap }, (_, i) => (
+                  <line
+                    key={i}
+                    x1={DATUM_STAFF.x}
+                    x2={DATUM_STAFF.x + (i % 2 === 0 ? 16 : 9)}
+                    y1={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
+                    y2={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
+                  />
+                ))}
+                <text className="b-level-label" x={DATUM_STAFF.x - 6} y={GROUND_Y + 36}>
+                  0.00 m
+                </text>
+                <text className="b-level-label" x={DATUM_STAFF.x - 6} y={PIT_BOTTOM - 6}>
+                  -3.20 m
+                </text>
+              </g>
             </g>
             {COLUMN_LEFTS.map((x) => (
               <path key={x} className="b-starter" d={starterCage(x)} />
@@ -877,8 +925,11 @@ export function Building({ className = '' }: BuildingProps) {
             ))}
           </g>
 
-          {/* STAGE 6: COMPLETION — name plate */}
+          {/* STAGE 6: COMPLETION — rooftop works and name plate */}
           <g id="stage-completion" className="stage-group">
+            <g className="b-roofworks">
+              <SiteItems items={ROOF_WORKS} />
+            </g>
             <g className="b-plate">
               <rect
                 className="b-plate-box"
@@ -896,6 +947,14 @@ export function Building({ className = '' }: BuildingProps) {
                 RC Constructions
               </text>
             </g>
+          </g>
+
+          {/* STAGE 7: EXTERNAL WORKS and STAGE 8: LANDSCAPE */}
+          <g id="stage-external" className="stage-group b-external">
+            <SiteItems items={EXTERNAL_WORKS} />
+          </g>
+          <g id="stage-landscape" className="stage-group b-landscape">
+            <SiteItems items={LANDSCAPE} />
           </g>
 
           {/* Dimension lines: amber hairlines with two sentence-case labels */}

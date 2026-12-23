@@ -65,3 +65,27 @@
   stroke: var(--color-limewash);
   stroke-width: 3px;
 }
+
+.sb-w-mass {
+  fill: var(--color-concrete);
+  stroke: var(--color-steel);
+  stroke-width: 1.5px;
+}
+
+.sb-w-wall {
+  fill: var(--color-limewash);
+  stroke: var(--color-steel);
+  stroke-width: 1px;
+}
+
+.sb-w-open {
+  fill: var(--color-formwork-dark);
+  stroke: var(--color-steel);
+  stroke-width: 1.5px;
+}
+
+.sb-w-line {
+  fill: none;
+  stroke: var(--color-steel);
+  stroke-width: 1.5px;
+}

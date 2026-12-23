@@ -35,8 +35,9 @@ const NAV_IDS = [
   'contact',
 ];
 // foundation 2 (About, then steps 1 to 3), structure 1 (step 4), envelope 1 (step 5),
-// fit-out 1 (step 6), completion 2 (plate and dimensions, then lit windows)
-const PARTS = 7;
+// fit-out 1 (step 6), completion 2 (rooftop, plate and dimensions, then lit windows), external
+// works 1 (Services), landscaping 1 (Projects)
+const PARTS = 9;
 // Build progress at which each step's part is complete; steps 1 and 2 only advance the
 // foundation, which step 3 completes
 const STEP_END = [null, null, 2 / PARTS, 3 / PARTS, 4 / PARTS, 5 / PARTS];
@@ -247,17 +248,22 @@ test.describe('Phase 14: stage sync', () => {
     expect(scrolledBp).toBeCloseTo(jumpBp, 1);
   });
 
-  test('anchors after the process show the finished building', async ({ page }, testInfo) => {
+  test('anchors after the process land on work that carries on to the end', async ({
+    page,
+  }, testInfo) => {
     test.skip(
       testInfo.project.use?.contextOptions?.reducedMotion === 'reduce',
       'See reduced motion',
     );
-    for (const id of ['structure', 'envelope', 'founder']) {
+    // Work delivered, Services and Projects each add to what the one before had built
+    const reached: number[] = [];
+    for (const id of ['completion', 'structure', 'envelope', 'founder']) {
       await open(page, id);
-      expect(Number(await windowAttr(page, 'data-build-progress')), id).toBeGreaterThanOrEqual(
-        0.999,
-      );
+      reached.push(Number(await windowAttr(page, 'data-build-progress')));
     }
+    expect(reached[1]).toBeGreaterThan(reached[0] ?? 1);
+    expect(reached[2]).toBeGreaterThan(reached[1] ?? 1);
+    expect(reached[3]).toBeGreaterThanOrEqual(0.999);
     await open(page, 'foundation');
     // The morph is complete when About is at the top, and the foundation is only beginning
     expect(await page.evaluate(() => document.documentElement.dataset.morphProgress)).toBe('1.000');
@@ -281,8 +287,10 @@ test.describe('Phase 14: reduced motion', () => {
     await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'foundation');
     await open(page, 'completion');
     await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'completion');
+    await open(page, 'structure');
+    await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'external');
     await open(page, 'envelope');
-    await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'completion');
+    await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'landscape');
     // No scrubbed transforms are applied to the building
     const scrubbed = await page.evaluate(
       () => document.querySelectorAll('.building-svg [style*="transform"]').length,

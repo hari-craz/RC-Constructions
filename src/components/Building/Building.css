@@ -52,7 +52,19 @@
 .building-site-window[data-static='true'][data-stage='envelope']
   :is(#stage-fitout, #stage-completion, #stage-dimensions),
 .building-site-window[data-static='true'][data-stage='fitout']
-  :is(#stage-completion, #stage-dimensions) {
+  :is(#stage-completion, #stage-dimensions),
+.building-site-window[data-static='true']:is(
+    [data-stage='survey'],
+    [data-stage='foundation'],
+    [data-stage='structure'],
+    [data-stage='envelope'],
+    [data-stage='fitout'],
+    [data-stage='completion']
+  )
+  :is(#stage-external, #stage-landscape),
+.building-site-window[data-static='true'][data-stage='external'] #stage-landscape,
+.building-site-window[data-static='true']:is([data-stage='external'], [data-stage='landscape'])
+  .b-setout {
   display: none;
 }
 
@@ -81,7 +93,7 @@
 }
 
 /* Every element keeps its stroke weight at any scale */
-.building-svg :is(rect, line, polygon, polyline, path) {
+.building-svg :is(rect, line, polygon, polyline, path, circle) {
   vector-effect: non-scaling-stroke;
 }
 
@@ -194,8 +206,38 @@
   stroke: none;
 }
 
-.building-site-window[data-static='true'][data-stage='completion'] .b-pane {
+.building-site-window[data-static='true']:is(
+    [data-stage='completion'],
+    [data-stage='external'],
+    [data-stage='landscape']
+  )
+  .b-pane {
   fill: var(--color-work-lamp-amber);
+}
+
+/* Rooftop, external works and landscaping */
+.b-w-mass {
+  fill: var(--b-mass);
+  stroke: var(--b-steel);
+  stroke-width: var(--lw-medium);
+}
+
+.b-w-wall {
+  fill: var(--b-wall);
+  stroke: var(--b-steel);
+  stroke-width: var(--lw-hair);
+}
+
+.b-w-open {
+  fill: var(--color-formwork-dark);
+  stroke: var(--b-steel);
+  stroke-width: var(--lw-medium);
+}
+
+.b-w-line {
+  fill: none;
+  stroke: var(--b-steel);
+  stroke-width: var(--lw-medium);
 }
 
 .b-plate-box {
@@ -282,7 +324,8 @@
   .b-rail,
   .b-datum line,
   .b-string,
-  .b-starter {
+  .b-starter,
+  .b-w-line {
     stroke: var(--b-detail);
   }
 

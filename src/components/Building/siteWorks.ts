@@ -1,0 +1,177 @@
+/**
+ * The work that carries on after the windows are fitted: the rooftop (Work delivered), external
+ * works (Services) and landscaping (Projects). Plain data in building viewBox units, so the
+ * scrolled drawing and the no-JavaScript one draw exactly the same things.
+ */
+import { BUILDING_TOP, GROUND_Y } from './geometry';
+
+/** How a shape is filled: a concrete mass, a limewash wall, a dark void, or a line only. */
+type SiteRole = 'mass' | 'wall' | 'open' | 'line';
+
+interface SiteShape {
+  tag: 'rect' | 'path' | 'circle';
+  role: SiteRole;
+  attrs: Record<string, number | string>;
+}
+
+/** One thing built in one go. `rise` grows it from its base; otherwise it fades in. */
+export interface SiteItem {
+  id: string;
+  rise: boolean;
+  shapes: SiteShape[];
+}
+
+const rect = (role: SiteRole, x: number, y: number, width: number, height: number): SiteShape => ({
+  tag: 'rect',
+  role,
+  attrs: { x, y, width, height },
+});
+const path = (d: string, role: SiteRole = 'line'): SiteShape => ({
+  tag: 'path',
+  role,
+  attrs: { d },
+});
+const circle = (role: SiteRole, cx: number, cy: number, r: number): SiteShape => ({
+  tag: 'circle',
+  role,
+  attrs: { cx, cy, r },
+});
+
+const range = (from: number, to: number, step: number) =>
+  Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+const RAIL_Y = BUILDING_TOP - 14;
+
+export const ROOF_WORKS: readonly SiteItem[] = [
+  {
+    id: 'headroom',
+    rise: true,
+    shapes: [
+      rect('wall', 872, 26, 76, BUILDING_TOP - 26),
+      rect('mass', 866, 20, 88, 6),
+      rect('open', 898, 40, 24, BUILDING_TOP - 40),
+    ],
+  },
+  {
+    id: 'water-tank',
+    rise: true,
+    shapes: [path(`M224 ${BUILDING_TOP}V52M260 ${BUILDING_TOP}V52`), rect('mass', 212, 28, 60, 24)],
+  },
+  {
+    id: 'solar-panels',
+    rise: true,
+    shapes: range(400, 640, 80).flatMap((x) => [
+      path(`M${x + 12} ${BUILDING_TOP}V63M${x + 54} ${BUILDING_TOP}V52`),
+      path(`M${x} 64L${x + 66} 42L${x + 66} 48L${x} 70Z`, 'mass'),
+    ]),
+  },
+  {
+    id: 'parapet-rail',
+    rise: true,
+    shapes: [
+      path(
+        `M160 ${RAIL_Y}H860${range(160, 860, 35)
+          .map((x) => `M${x} ${RAIL_Y}V${BUILDING_TOP}`)
+          .join('')}`,
+      ),
+    ],
+  },
+];
+
+export const EXTERNAL_WORKS: readonly SiteItem[] = [
+  {
+    id: 'downpipe',
+    rise: false,
+    shapes: [path(`M160 90H150V${GROUND_Y}`), path('M144 150H156M144 330H156M144 510H156')],
+  },
+  {
+    id: 'water-sump',
+    rise: false,
+    shapes: [
+      rect('open', 222, 692, 78, 44),
+      path('M230 708H292'),
+      path(`M262 692V646H190V${GROUND_Y}`),
+    ],
+  },
+  {
+    id: 'drains',
+    rise: false,
+    shapes: [
+      path(`M900 ${GROUND_Y}V658H1008M1026 676V700`),
+      rect('open', 1008, 640, 36, 36),
+      rect('open', 1004, 700, 62, 50),
+      path('M1012 716H1058'),
+    ],
+  },
+  {
+    id: 'compound-wall',
+    rise: true,
+    shapes: [
+      rect('wall', 20, 590, 511, GROUND_Y - 590),
+      rect('wall', 679, 590, 441, GROUND_Y - 590),
+      rect('mass', 20, 586, 511, 5),
+      rect('mass', 679, 586, 441, 5),
+    ],
+  },
+  {
+    id: 'gate',
+    rise: true,
+    shapes: [
+      rect('mass', 531, 566, 12, GROUND_Y - 566),
+      rect('mass', 667, 566, 12, GROUND_Y - 566),
+      rect('open', 528, 558, 18, 8),
+      rect('open', 664, 558, 18, 8),
+      // The sliding gate, rolled back along the wall
+      path(
+        `M686 594H792${range(686, 792, 13.25)
+          .map((x) => `M${x} 594V${GROUND_Y}`)
+          .join('')}`,
+      ),
+    ],
+  },
+];
+
+/** A tree in elevation: a trunk and three overlapping crowns. */
+function tree(id: string, x: number, height: number, r: number): SiteItem {
+  const top = GROUND_Y - height;
+  return {
+    id,
+    rise: true,
+    shapes: [
+      path(`M${x} ${GROUND_Y}V${top + r}M${x} ${top + r * 2.2}L${x - r * 0.6} ${top + r * 1.4}`),
+      circle('mass', x - r * 0.45, top + r * 1.25, r * 0.7),
+      circle('mass', x + r * 0.45, top + r * 1.25, r * 0.7),
+      circle('mass', x, top + r * 0.75, r * 0.75),
+    ],
+  };
+}
+
+/** A standing person, about 1.7 m at the drawing's scale. */
+function person(x: number): SiteShape[] {
+  return [
+    circle('wall', x, 566, 6),
+    path(`M${x - 7} 600L${x - 4} 575H${x + 4}L${x + 7} 600Z`, 'wall'),
+    path(`M${x - 3} 600V${GROUND_Y}M${x + 3} 600V${GROUND_Y}`),
+  ];
+}
+
+export const LANDSCAPE: readonly SiteItem[] = [
+  tree('tree-left', 108, 170, 36),
+  tree('tree-right', 1030, 140, 30),
+  {
+    id: 'planting',
+    rise: true,
+    shapes: [185, 330, 358, 500, 850, 880, 940].map((x) => circle('mass', x, 608, 12)),
+  },
+  {
+    id: 'car',
+    rise: false,
+    shapes: [
+      path('M204 608V592L232 588L254 572H306L330 589L350 593V608Z', 'mass'),
+      path('M258 576H278V589H244ZM284 576H303L321 589H284Z', 'open'),
+      circle('open', 236, 608, 12),
+      circle('open', 318, 608, 12),
+    ],
+  },
+  { id: 'people', rise: false, shapes: [...person(584), ...person(606)] },
+];
