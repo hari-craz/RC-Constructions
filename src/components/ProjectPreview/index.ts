@@ -1,1 +1,1 @@
-export { ProjectPreview, prefetchProjectDrawings } from './ProjectPreview';
+export { ProjectPreview } from './ProjectPreview';

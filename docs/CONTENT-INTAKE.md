@@ -53,9 +53,9 @@ The founder's biography sentences are in `src/content/founder.ts`; send changes 
 
 The privacy notice and terms are drafts marked `REVIEW BY COMPANY ADVISER`: please have your adviser read `/privacy` and `/terms` before launch. The questions for them are in `docs/FORM-AND-DOMAIN.md`.
 
-## E. Projects (replace the six sample projects)
+## E. Projects (names and facts for the seven on the site)
 
-The six projects on the site are samples ("Sample projects for this demo"). To replace them, edit `src/content/projects.ts`: one entry per project, with these fields. Send each project as one short form:
+The site shows seven projects with your photos. Their titles only describe the building, and the other fields are empty (`null`), so they are hidden. Please check that each set of six photos is one building, that each owner agrees to it being shown, and send what you can of the following in `src/content/projects.ts`:
 
 | Field        | What to write                                                                    | Example                                                    |
 | ------------ | -------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -69,9 +69,9 @@ The six projects on the site are samples ("Sample projects for this demo"). To r
 | `challenge`  | The one specific problem the site presented, one or two sentences                | `The block went up inside a working school.`               |
 | `response`   | What you did about it, one or two sentences                                      | `We fenced the works and kept noisy work to agreed hours.` |
 | `outcome`    | What came out of it, in plain terms, no guarantees                               | `Sixteen classrooms, in use from the next school year.`    |
-| `gallery`    | Three photo captions                                                             | `Hoarding between site and playground`                     |
+| `photos`     | A caption per photo (six are written; correct any that are wrong)                | `Street front with boundary wall and timber gate`          |
 
-Photos: three per project, 16:9 or 3:2, named by the gallery id (for example `gallery-res-1.webp`). Photo files are not yet wired into the layout (the slots show "Drawing to come"); send them with the project and they will be added.
+To change photos, replace the files in `public/projects/<slug>/` (`1.webp` to `6.webp`, each with a `-small.webp` copy 640 px on the long edge) and update the sizes and captions.
 
 Rules for wording: use facts you can document, no "never", "always", "guaranteed", "zero defects", awards or certificates unless you can show the paper (see `docs/CLAIMS-REVIEW.md`).
 

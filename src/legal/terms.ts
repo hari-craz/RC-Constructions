@@ -19,7 +19,7 @@ export function renderTerms(): string {
 <p>These terms apply to your use of this website. By using it you accept them.</p>
 
 <h2>Information on this site</h2>
-<p>The pages describe the kind of work ${who} does. The information is general and may change. Some content, including the sample projects, is there to show how the site works and does not describe a real client.</p>
+<p>The pages describe the kind of work ${who} does. The information is general and may change. Project titles are descriptions of the buildings in the photographs, not the names of clients.</p>
 
 <h2>No offer or contract</h2>
 <p>Nothing on this site is an offer or forms a contract. A quote is valid only when we give it to you in writing.</p>

@@ -98,7 +98,9 @@ export function Building({ className = '' }: BuildingProps) {
   // the finished building to that project's drawing (opacity only, no layout shift)
   const { activeProjectId } = useProjectPreview();
   const activeProject = activeProjectId ? getProjectById(activeProjectId) : undefined;
-  const previewVisible = Boolean(activeProject) && activeSection === PROJECTS_SECTION.sectionId;
+  // Wide screens only: behind the text (below 1024 px) a photo would fight with it
+  const previewVisible =
+    !phone && Boolean(activeProject) && activeSection === PROJECTS_SECTION.sectionId;
   const [shownSlug, setShownSlug] = useState<string | null>(null);
   // Keep the last drawing mounted while it fades out (derived during render, not in an effect)
   if (activeProject && activeProject.slug !== shownSlug) setShownSlug(activeProject.slug);
@@ -953,7 +955,7 @@ export function Building({ className = '' }: BuildingProps) {
         </g>
       </svg>
       <div className="building-preview" aria-hidden="true">
-        {shownSlug && <ProjectPreview slug={shownSlug} />}
+        {shownSlug && !phone && <ProjectPreview slug={shownSlug} />}
       </div>
     </aside>
   );

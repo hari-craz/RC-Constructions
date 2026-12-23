@@ -356,6 +356,7 @@ test.describe('Phase 11 — page rules', () => {
 
   test('projects: no grey slot above the register; the active row drives the window preview', async ({
     page,
+    isMobile,
   }) => {
     await open(page, 'envelope');
     // The old grey preview slot is gone: the right-hand window is the preview
@@ -363,7 +364,11 @@ test.describe('Phase 11 — page rules', () => {
     const row = page.locator('.projects-row-btn').nth(2);
     await row.focus();
     await expect(page.locator('.projects-row-item').nth(2)).toHaveClass(/is-active/);
-    await expect(page.locator('.building-site-window')).toHaveAttribute('data-preview', 'true');
+    // Below 1024 px there is no window preview: the list carries the photos
+    await expect(page.locator('.building-site-window')).toHaveAttribute(
+      'data-preview',
+      isMobile ? 'false' : 'true',
+    );
     // The register starts directly under the heading block
     const head = await page.locator('.projects-header').boundingBox();
     const r = await page.locator('.projects-register').boundingBox();

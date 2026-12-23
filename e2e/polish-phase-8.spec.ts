@@ -106,7 +106,7 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
       await page.waitForTimeout(800);
 
       const firstProjectRow = page.locator(
-        '[data-project-id="project-residential-enclave"] button',
+        '[data-project-id="project-white-house-car-porch"] button',
       );
       await firstProjectRow.click();
 
@@ -115,7 +115,7 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
       await expect(overlay).toBeVisible();
 
       // URL hash updated
-      expect(page.url()).toContain('#project-residential-enclave');
+      expect(page.url()).toContain('#project-white-house-car-porch');
 
       // Focus moved into dialog (Close button)
       const closeBtn = overlay.locator('.project-overlay-close-btn');
@@ -141,7 +141,7 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
       await page.waitForTimeout(800);
 
       const firstProjectRow = page.locator(
-        '[data-project-id="project-residential-enclave"] button',
+        '[data-project-id="project-white-house-car-porch"] button',
       );
       await firstProjectRow.click();
 
@@ -172,7 +172,7 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
       await page.waitForTimeout(800);
 
       const firstProjectRow = page.locator(
-        '[data-project-id="project-residential-enclave"] button',
+        '[data-project-id="project-white-house-car-porch"] button',
       );
       await firstProjectRow.click();
 
@@ -185,9 +185,9 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
       await page.waitForTimeout(200);
 
       // URL hash should update to commercial tower
-      expect(page.url()).toContain('#project-commercial-tower');
+      expect(page.url()).toContain('#project-house-paved-forecourt');
       await expect(overlay.locator('#project-overlay-title')).toHaveText(
-        /Apex Commercial Chambers/i,
+        /House with paved forecourt/i,
       );
 
       // Close and verify
@@ -196,12 +196,12 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
     });
 
     test('direct load on #project-<slug> opens overlay with project details', async ({ page }) => {
-      await page.goto('/#project-industrial-warehouse');
+      await page.goto('/#project-brick-jali-pavilion');
       await page.waitForTimeout(1000);
 
       const overlay = page.locator('[data-testid="project-overlay"]');
       await expect(overlay).toBeVisible();
-      await expect(overlay.locator('#project-overlay-title')).toHaveText(/Corridor Logistics Hub/i);
+      await expect(overlay.locator('#project-overlay-title')).toHaveText(/Brick jali pavilion/i);
 
       // Close goes back to clean state
       const closeBtn = overlay.locator('.project-overlay-close-btn');
@@ -231,7 +231,7 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
       await page.goto('/#envelope');
       await page.waitForTimeout(800);
 
-      const projectRow = page.locator('[data-project-id="project-residential-enclave"] button');
+      const projectRow = page.locator('[data-project-id="project-white-house-car-porch"] button');
       await projectRow.click();
 
       const overlay = page.locator('[data-testid="project-overlay"]');
@@ -258,7 +258,7 @@ test.describe('Phase 8 — Polish: Loading Line, Survey Cursor, and Project Deta
         return clsValue;
       });
 
-      const projectRow = page.locator('[data-project-id="project-residential-enclave"] button');
+      const projectRow = page.locator('[data-project-id="project-white-house-car-porch"] button');
       await projectRow.click();
       await page.waitForTimeout(400);
 

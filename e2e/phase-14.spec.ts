@@ -275,35 +275,40 @@ test.describe('Phase 14: reduced motion', () => {
 });
 
 test.describe('Phase 14: projects live preview', () => {
-  test('default is the finished building; hovering or focusing a row swaps the drawing', async ({
+  test('default is the finished building; hovering or focusing a row shows its cover photo', async ({
     page,
     isMobile,
   }, testInfo) => {
     const reduced = testInfo.project.use?.contextOptions?.reducedMotion === 'reduce';
-    const drawingRequests: string[] = [];
-    page.on('request', (r) => {
-      if (/\/drawings-[\w-]+\.js/.test(r.url())) drawingRequests.push(r.url());
-    });
     await open(page, 'envelope');
     const win = page.locator('.building-site-window');
     await expect(win).not.toHaveAttribute('data-preview', 'true');
-    expect(await page.locator('.building-preview svg').count()).toBe(0);
-    expect(drawingRequests).toEqual([]);
+    expect(await page.locator('.building-preview img').count()).toBe(0);
 
     const rows = page.locator('.projects-row-btn');
-    expect(await rows.count()).toBe(6);
+    expect(await rows.count()).toBe(7);
     const row = rows.nth(2);
     await row.scrollIntoViewIfNeeded();
     if (isMobile) await row.focus();
     else await row.hover();
-    await expect(win).toHaveAttribute('data-preview', 'true');
-    await expect(
-      page.locator('.building-preview svg[data-drawing="industrial-warehouse"]'),
-    ).toBeAttached();
-    expect(drawingRequests.length).toBe(1);
+    if (isMobile) {
+      // Behind the text a photo would fight with it: the building stays
+      await expect(win).not.toHaveAttribute('data-preview', 'true');
+      expect(await page.locator('.building-preview img').count()).toBe(0);
+    } else {
+      await expect(win).toHaveAttribute('data-preview', 'true');
+      await expect(
+        page.locator('.building-preview img[data-project="brick-jali-pavilion"]'),
+      ).toBeAttached();
+    }
 
     // Active row: aria-current, 3px ink left rule, tint
     await expect(row).toHaveAttribute('aria-current', 'true');
+    // The rule fades in: wait for it to arrive before reading it
+    await expect(row).toHaveCSS(
+      'border-left-color',
+      isMobile ? 'rgb(233, 231, 223)' : 'rgb(35, 38, 34)',
+    );
     const style = await row.evaluate((el) => {
       const cs = getComputedStyle(el);
       return {
@@ -326,37 +331,22 @@ test.describe('Phase 14: projects live preview', () => {
     expect(props).toBe(reduced ? 'none' : 'opacity');
   });
 
-  test('each of the six drawings is a monochrome inline SVG with no amber', async ({ page }) => {
+  test('every cover photo loads, in the list and in the window', async ({ page, isMobile }) => {
     await open(page, 'envelope');
-    const rows = page.locator('.projects-row-btn');
-    for (let i = 0; i < 6; i++) {
-      await rows.nth(i).scrollIntoViewIfNeeded();
-      await rows.nth(i).focus();
-      await page.waitForTimeout(250);
-    }
-    const report = await page.evaluate(() => {
-      const out: { slug: string; shapes: number; colours: string[] }[] = [];
-      document
-        .querySelectorAll<SVGElement>('.building-preview svg[data-drawing]')
-        .forEach((svg) => {
-          const colours = new Set<string>();
-          svg.querySelectorAll('*').forEach((el) => {
-            const cs = getComputedStyle(el);
-            if (cs.fill && cs.fill !== 'none') colours.add(cs.fill);
-            if (cs.stroke && cs.stroke !== 'none') colours.add(cs.stroke);
-          });
-          out.push({
-            slug: svg.getAttribute('data-drawing') ?? '',
-            shapes: svg.querySelectorAll('rect,line,path,circle').length,
-            colours: [...colours],
-          });
-        });
-      return out;
-    });
-    expect(report.length).toBeGreaterThanOrEqual(1);
-    for (const r of report) {
-      expect(r.shapes, r.slug).toBeGreaterThan(10);
-      expect(r.colours.join(' '), r.slug).not.toContain('227, 179, 65');
+    const thumbs = page.locator('.projects-row-thumb');
+    expect(await thumbs.count()).toBe(7);
+    for (let i = 0; i < 7; i++) {
+      await thumbs.nth(i).scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => thumbs.nth(i).evaluate((e: HTMLImageElement) => e.naturalWidth))
+        .toBeGreaterThan(0);
+      if (isMobile) continue;
+      await page.locator('.projects-row-btn').nth(i).focus();
+      await expect
+        .poll(() =>
+          page.locator('.building-preview img').evaluate((e: HTMLImageElement) => e.naturalWidth),
+        )
+        .toBeGreaterThan(0);
     }
   });
 
@@ -379,7 +369,7 @@ test.describe('Phase 14: project drawer', () => {
     isMobile,
   }) => {
     test.skip(isMobile, 'Desktop drawer');
-    await open(page, 'project-residential-enclave');
+    await open(page, 'project-white-house-car-porch');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     const box = await page.locator('.project-overlay-sheet').boundingBox();
@@ -391,9 +381,27 @@ test.describe('Phase 14: project drawer', () => {
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
   });
 
+  test('the wheel scrolls the drawer, and Next starts at the top', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Wheel and trackpad');
+    await open(page, 'project-white-house-car-porch');
+    // The smooth scroller only exists after the first input; it must not swallow the wheel
+    await page.mouse.move(900, 400);
+    const scroller = page.locator('.project-overlay-scroll-container');
+    const top = () => scroller.evaluate((e) => e.scrollTop);
+    await expect
+      .poll(async () => {
+        await page.mouse.wheel(0, 400);
+        await page.waitForTimeout(200);
+        return top();
+      })
+      .toBeGreaterThan(600);
+    await page.getByRole('button', { name: /^Next:/ }).click();
+    await expect.poll(top).toBe(0);
+  });
+
   test('mobile: full-screen bottom sheet', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Phones only');
-    await open(page, 'project-residential-enclave');
+    await open(page, 'project-white-house-car-porch');
     const box = await page.locator('.project-overlay-sheet').boundingBox();
     const vp = page.viewportSize();
     expect(box?.x ?? 1).toBeLessThanOrEqual(1);
@@ -404,11 +412,11 @@ test.describe('Phase 14: project drawer', () => {
   test('Next updates the left row and scrolls it into view; Escape returns focus', async ({
     page,
   }) => {
-    await open(page, 'project-residential-enclave');
+    await open(page, 'project-white-house-car-porch');
     await page.getByRole('button', { name: /^Next:/ }).click();
     await page.waitForTimeout(500);
-    expect(await page.evaluate(() => location.hash)).toBe('#project-commercial-tower');
-    const row = page.locator('[data-project-id="project-commercial-tower"] .projects-row-btn');
+    expect(await page.evaluate(() => location.hash)).toBe('#project-house-paved-forecourt');
+    const row = page.locator('[data-project-id="project-house-paved-forecourt"] .projects-row-btn');
     await expect(row).toHaveAttribute('aria-current', 'true');
     const inView = await row.evaluate((el) => {
       const r = el.getBoundingClientRect();
@@ -417,7 +425,7 @@ test.describe('Phase 14: project drawer', () => {
     expect(inView).toBe(true);
     await page.getByRole('button', { name: /^Previous:/ }).click();
     await page.waitForTimeout(400);
-    expect(await page.evaluate(() => location.hash)).toBe('#project-residential-enclave');
+    expect(await page.evaluate(() => location.hash)).toBe('#project-white-house-car-porch');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
@@ -578,29 +586,18 @@ test.describe('Phase 14: form focus', () => {
   });
 });
 
-test.describe('Phase 14: placeholders', () => {
-  test('photo placeholders are quiet frames with crop marks and one sentence-case line', async ({
-    page,
-  }) => {
-    await open(page, 'project-residential-enclave');
-    const slots = page.locator('.project-overlay-gallery-slot .photo-slot');
-    expect(await slots.count()).toBeGreaterThan(0);
-    for (const slot of await slots.all()) {
-      expect(await slot.locator('.photo-crop').count()).toBe(4);
-      const note = slot.locator('.photo-slot-note');
-      const text = (await note.textContent()) ?? '';
-      // One sentence-case, project-specific line; the frame is outline only (no fill)
-      expect(text).toMatch(/^[A-Z][a-z]/);
-      expect(text).not.toMatch(/\/\/|to come/);
-      expect(await slot.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(
-        'rgba(0, 0, 0, 0)',
-      );
-      expect(await slot.getAttribute('aria-label')).toContain('Site photo to come');
-      expect(await note.evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
+test.describe('Phase 14: project photos', () => {
+  test('the drawer shows six captioned photos that load', async ({ page }) => {
+    await open(page, 'project-white-house-car-porch');
+    const photos = page.locator('.project-overlay-photo');
+    expect(await photos.count()).toBe(6);
+    for (const photo of await photos.all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => photo.evaluate((e: HTMLImageElement) => e.naturalWidth))
+        .toBeGreaterThan(0);
     }
-    const labels = await page
-      .locator('.project-overlay-gallery-slot .photo-slot-note')
-      .allTextContents();
-    expect(new Set(labels).size).toBe(labels.length); // captions are project-specific
+    const captions = await page.locator('.project-overlay-caption').allTextContents();
+    expect(new Set(captions).size).toBe(6);
   });
 });

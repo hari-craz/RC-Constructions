@@ -9,15 +9,6 @@
   color: var(--color-ink);
 }
 
-.projects-sample-note {
-  margin: var(--space-2) 0 0;
-  font-family: var(--font-body);
-  font-size: var(--font-size-label);
-  letter-spacing: var(--tracking-normal);
-  text-transform: none;
-  color: var(--color-ink-muted);
-}
-
 /* Register */
 .projects-register {
   list-style: none;
@@ -32,11 +23,26 @@
   position: relative;
 }
 
-.projects-row-btn {
+.projects-row-thumb {
   width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.projects-row-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
+}
+
+.projects-row-btn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
   padding: var(--space-4) var(--space-2);
   background: transparent;
   border: none;
@@ -109,10 +115,6 @@
   color: var(--color-ink-muted);
 }
 
-.projects-row-top > .projects-row-meta {
-  margin-left: auto;
-}
-
 .projects-row-outcome {
   font-size: 0.9375rem;
 }
@@ -121,7 +123,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding-left: calc(var(--space-3) + 1.5rem);
+}
+
+/* Phones: the cover photo sits above the text at full width */
+@media (width < 640px) {
+  .projects-row-btn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .projects-row-thumb {
+    aspect-ratio: 16 / 10;
+  }
 }
 
 .projects-row-rule {

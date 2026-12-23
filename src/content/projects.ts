@@ -1,5 +1,9 @@
-interface ProjectGallerySlot {
-  id: string;
+interface ProjectPhoto {
+  src: string;
+  small: string;
+  width: number;
+  height: number;
+  smallWidth: number;
   caption: string;
 }
 
@@ -7,173 +11,184 @@ export interface ProjectItem {
   id: string;
   slug: string;
   number: string;
+  /** A plain description of the building until the company gives the project's own name. */
   name: string;
-  type: string;
+  /** One factual line about what the photos show. */
+  summary: string;
+  type: string | null;
   /** Area and city. */
-  location: string;
-  year: string;
-  builtArea: string;
-  duration: string;
-  clientType: string;
+  location: string | null;
+  year: string | null;
+  builtArea: string | null;
+  duration: string | null;
+  clientType: string | null;
   /** The one specific problem the site presented. */
-  challenge: string;
+  challenge: string | null;
   /** What the company did about it. */
-  response: string;
+  response: string | null;
   /** What came out of it, in plain terms. */
-  outcome: string;
-  gallery: ProjectGallerySlot[];
+  outcome: string | null;
+  /** The first photo is the cover. Files are in public/projects/<slug>/. */
+  photos: ProjectPhoto[];
 }
 
 export interface ProjectsContent {
   sectionId: string;
   title: string;
-  /** One quiet line shown once for the whole set. */
-  sampleNote: string;
   projects: ProjectItem[];
 }
 
-/*
- * SAMPLE CONTENT. These six records are written for this demo and describe no real client.
- * Replace them with real projects before launch (docs/CONTENT-INTAKE.md, "Projects"):
- * one entry per project, photos named by the gallery ids below.
- */
+type Shot = [caption: string, width: number, height: number];
+
+/** Facts the company has not supplied yet: null hides the element, never fill one in by guess. */
+const UNSUPPLIED = {
+  location: null,
+  year: null,
+  builtArea: null,
+  duration: null,
+  clientType: null,
+  challenge: null,
+  response: null,
+  outcome: null,
+} as const;
+
+function project(
+  number: string,
+  slug: string,
+  name: string,
+  type: string | null,
+  summary: string,
+  shots: Shot[],
+): ProjectItem {
+  return {
+    ...UNSUPPLIED,
+    id: `project-${slug}`,
+    slug,
+    number,
+    name,
+    type,
+    summary,
+    photos: shots.map(([caption, width, height], i) => ({
+      src: `/projects/${slug}/${i + 1}.webp`,
+      small: `/projects/${slug}/${i + 1}-small.webp`,
+      width,
+      height,
+      // The small file has a long edge of 640 px
+      smallWidth: Math.round((width * 640) / Math.max(width, height)),
+      caption,
+    })),
+  };
+}
+
 export const PROJECTS_CONTENT: ProjectsContent = {
   sectionId: 'projects',
   title: 'Selected projects',
-  sampleNote: 'Sample projects for this demo.',
   projects: [
-    {
-      id: 'project-residential-enclave',
-      slug: 'residential-enclave',
-      number: '01',
-      name: 'South Enclave Residences',
-      type: 'Residential',
-      location: 'Eastern suburb, Chennai',
-      year: '2024',
-      builtArea: '14,200 sq ft',
-      duration: '14 months',
-      clientType: 'Family group',
-      challenge:
-        'The plot sat on soft alluvial soil beside a seasonal stream, with groundwater about a metre and a half below the surface.',
-      response:
-        'We bored eighteen piles and tied them with grade beams, and pumped the pile cap excavations dry before each pour. The ground floor was left open for parking.',
-      outcome: 'Eight flats on four floors, handed over after a joint snag walk with the owners.',
-      gallery: [
-        { id: 'gallery-res-1', caption: 'Pile cap reinforcement before the pour' },
-        { id: 'gallery-res-2', caption: 'Second-floor slab shuttering' },
-        { id: 'gallery-res-3', caption: 'Terrace screed and brick infill' },
+    project(
+      '01',
+      'white-house-car-porch',
+      'White house with car porch',
+      'Residential',
+      'Street front, car porch, living room, kitchen and staircase.',
+      [
+        ['Street front with boundary wall and timber gate', 1192, 960],
+        ['Covered car porch and paved entry', 1280, 960],
+        ['Corner elevation with an upper balcony', 960, 1280],
+        ['Living room with a timber ceiling panel', 1280, 960],
+        ['Open kitchen and dining area', 1280, 960],
+        ['Staircase with timber treads and a glass rail', 1280, 960],
       ],
-    },
-    {
-      id: 'project-commercial-tower',
-      slug: 'commercial-tower',
-      number: '02',
-      name: 'Apex Commercial Chambers',
-      type: 'Commercial',
-      location: 'Central business district, Chennai',
-      year: '2023',
-      builtArea: '28,500 sq ft',
-      duration: '18 months',
-      clientType: 'Private company',
-      challenge:
-        'The basement excavation ran two metres from a live water main and telecom ducts, on a street that could not be closed.',
-      response:
-        'We shored the cut with soldier piles, exposed and propped the main, and read settlement pegs each morning. Post-tensioned slabs gave open office floors.',
-      outcome: 'A five-storey office block with one level of basement parking.',
-      gallery: [
-        { id: 'gallery-com-1', caption: 'Soldier pile shoring beside the water main' },
-        { id: 'gallery-com-2', caption: 'Post-tensioning cables on the second floor' },
-        { id: 'gallery-com-3', caption: 'Lift core wall formwork at roof level' },
+    ),
+    project(
+      '02',
+      'house-paved-forecourt',
+      'House with paved forecourt',
+      'Residential',
+      'Paved forecourt, front elevation by day and night, entrance and hall.',
+      [
+        ['Paver forecourt and front elevation', 1280, 960],
+        ['Front elevation from the road', 1280, 960],
+        ['Timber panel with a carved Ganesha figure', 1280, 960],
+        ['Porch and entrance lit at night', 1280, 720],
+        ['Timber entrance door and window', 1280, 960],
+        ['Hall with a recessed lit ceiling', 960, 1280],
       ],
-    },
-    {
-      id: 'project-industrial-warehouse',
-      slug: 'industrial-warehouse',
-      number: '03',
-      name: 'Corridor Logistics Hub',
-      type: 'Industrial',
-      location: 'Western industrial estate, Coimbatore',
-      year: '2023',
-      builtArea: '45,000 sq ft',
-      duration: '10 months',
-      clientType: 'Logistics operator',
-      challenge:
-        'Reach trucks need a very flat floor, and the floor slab had to be cast while the monsoon was still on.',
-      response:
-        'We erected the steel frame and roof sheeting first, then cast the slab in bays under cover. A laser screed set the levels and joints were saw-cut the next day.',
-      outcome: 'A twenty-four bay warehouse with a floor ready for racking.',
-      gallery: [
-        { id: 'gallery-ind-1', caption: 'Footing layout and holding-down bolts' },
-        { id: 'gallery-ind-2', caption: 'Portal frame erection' },
-        { id: 'gallery-ind-3', caption: 'Laser screed pass on a floor bay' },
+    ),
+    project(
+      '03',
+      'brick-jali-pavilion',
+      'Brick jali pavilion',
+      null,
+      'Open brick screen walls under a clay tile roof.',
+      [
+        ['Open front under a clay tile roof', 1280, 960],
+        ['Brick screen walls and posts, with work in progress', 1280, 960],
+        ['Side view with brick screen walls', 960, 1280],
+        ['The pavilion seen across the yard', 960, 1280],
+        ['Roof edge and brick screen from below', 960, 1280],
+        ['Tiled eaves and posts', 960, 1280],
       ],
-    },
-    {
-      id: 'project-institutional-campus',
-      slug: 'institutional-campus',
-      number: '04',
-      name: 'Lakeside School Block',
-      type: 'Institutional',
-      location: 'Eastern district, Madurai',
-      year: '2022',
-      builtArea: '22,000 sq ft',
-      duration: '12 months',
-      clientType: 'Trust-run school',
-      challenge:
-        'The new block went up inside a working school campus, with children crossing the site daily.',
-      response:
-        'We fenced the works from the playground, gave deliveries a separate gate, and kept noisy work to hours agreed with the school. Laboratory services were laid in shafts before the slabs.',
-      outcome: 'Sixteen classrooms and three laboratories, in use from the next school year.',
-      gallery: [
-        { id: 'gallery-inst-1', caption: 'Hoarding between the site and the playground' },
-        { id: 'gallery-inst-2', caption: 'Corridor beam reinforcement' },
-        { id: 'gallery-inst-3', caption: 'Concrete louvres on the west face' },
+    ),
+    project(
+      '04',
+      'colonnaded-white-house',
+      'Colonnaded white house',
+      'Residential',
+      'White elevations, tiled roofs, a carved entrance door, gate and staircase.',
+      [
+        ['White elevations with arches and balustrades', 1280, 960],
+        ['Carved timber door under a bracketed canopy', 960, 1280],
+        ['Terrace floor with a clay tile roof', 1280, 960],
+        ['Covered walkway with a panelled ceiling', 960, 1280],
+        ['Stone-clad gate pillars', 960, 1280],
+        ['Staircase with dark stone treads', 960, 1280],
       ],
-    },
-    {
-      id: 'project-infrastructure-culvert',
-      slug: 'infrastructure-culvert',
-      number: '05',
-      name: 'Industrial Trunk Road and Drain',
-      type: 'Infrastructure',
-      location: 'North bypass, Salem',
-      year: '2021',
-      builtArea: '1.8 km of road',
-      duration: '8 months',
-      clientType: 'Industrial park authority',
-      challenge:
-        'The road crossed black cotton soil, which swells in the wet season and cracks road surfaces built straight on it.',
-      response:
-        'We trialled lime stabilisation on a test strip, laid the sub-base in layers with density checks, and cast two box culverts for the stormwater crossing before paving.',
-      outcome: 'A dual-lane road with a paired box culvert, opened to trucks at month eight.',
-      gallery: [
-        { id: 'gallery-infra-1', caption: 'Culvert base slab reinforcement' },
-        { id: 'gallery-infra-2', caption: 'Lime-treated sub-grade under the roller' },
-        { id: 'gallery-infra-3', caption: 'Wearing course and kerb channel' },
+    ),
+    project(
+      '05',
+      'glass-staircase-house',
+      'Glass staircase house',
+      'Residential',
+      'White exterior, cove lighting, fitted wardrobes, stone stair and bathroom.',
+      [
+        ['White exterior with window hoods', 1280, 960],
+        ['Upper hall with a chandelier and glass rail', 1280, 960],
+        ['Bedroom with fitted blue wardrobes', 960, 1280],
+        ['Recessed ceiling with cove lighting', 960, 1280],
+        ['Stone staircase with a glass rail', 960, 1280],
+        ['Bathroom with a wall-hung basin', 960, 1280],
       ],
-    },
-    {
-      id: 'project-heritage-renovation',
-      slug: 'heritage-renovation',
-      number: '06',
-      name: 'Old Town House Remodel',
-      type: 'Renovation',
-      location: 'Old town ward, Tiruchirappalli',
-      year: '2020',
-      builtArea: '8,600 sq ft',
-      duration: '6 months',
-      clientType: 'Owner-occupier',
-      challenge:
-        'A load-bearing brick house from the early twentieth century had cracked piers and rotted timber floors, and the owners wanted the street facade kept.',
-      response:
-        'We propped the floors on needle beams, wrapped the weakest piers in reinforced micro-concrete, and replaced the timber floors with steel joists behind the original facade.',
-      outcome: 'A three-storey house with a strengthened frame and its street face unchanged.',
-      gallery: [
-        { id: 'gallery-herit-1', caption: 'Needle beams and props under the first floor' },
-        { id: 'gallery-herit-2', caption: 'Micro-concrete jacket around a brick pier' },
-        { id: 'gallery-herit-3', caption: 'Steel joists laid for the new floor' },
+    ),
+    project(
+      '06',
+      'kolam-wall-house',
+      'Kolam wall house',
+      'Residential',
+      'Double-height stair hall, entrance, green kitchen and pooja unit.',
+      [
+        ['Stair hall with a double-height wall', 960, 1280],
+        ['Kolam panels and pendant lights seen from the stair', 960, 1280],
+        ['Entrance with a double door and chandelier', 960, 1280],
+        ['Timber partition towards the entrance', 960, 1280],
+        ['Green kitchen with a patterned backsplash', 1280, 960],
+        ['Pooja unit with cabinets and shelves', 1280, 960],
       ],
-    },
+    ),
+    project(
+      '07',
+      'timber-front-house',
+      'Timber-front corner house',
+      'Residential',
+      'Corner elevation, mint green kitchen and glass-rail staircase.',
+      [
+        ['Corner elevation from the road', 1280, 960],
+        ['Front elevation with timber cladding', 960, 1280],
+        ['Side elevation behind the compound wall', 1280, 960],
+        ['Kitchen seen through a timber frame', 960, 1280],
+        ['Mint green kitchen cabinets', 960, 1280],
+        ['Staircase with a glass rail', 960, 1280],
+      ],
+    ),
   ],
 };
 

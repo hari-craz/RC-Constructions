@@ -1,17 +1,21 @@
-import { lazy, Suspense } from 'react';
+import { getProjectBySlug } from '../../content/projects';
+import './ProjectPreview.css';
 
-// The six drawings are one lazy chunk, fetched on the first hover or focus of a project row
-const importDrawings = () => import('./drawings');
-const ProjectDrawing = lazy(importDrawings);
-
-export function prefetchProjectDrawings() {
-  void importDrawings();
-}
-
+/** The active project's cover photo, shown in the site window (wide screens only). */
 export function ProjectPreview({ slug }: { slug: string }) {
+  const cover = getProjectBySlug(slug)?.photos[0];
+  if (!cover) return null;
   return (
-    <Suspense fallback={null}>
-      <ProjectDrawing slug={slug} />
-    </Suspense>
+    <img
+      className="pv-photo"
+      data-project={slug}
+      src={cover.src}
+      srcSet={`${cover.small} ${cover.smallWidth}w, ${cover.src} ${cover.width}w`}
+      sizes="58vw"
+      width={cover.width}
+      height={cover.height}
+      alt=""
+      decoding="async"
+    />
   );
 }

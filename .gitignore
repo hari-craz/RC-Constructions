@@ -28,3 +28,6 @@ pnpm-debug.log*
 *.log
 .DS_Store
 Thumbs.db
+
+# Full-resolution project photos (unblurred); the site uses the copies in public/projects
+photo-originals/

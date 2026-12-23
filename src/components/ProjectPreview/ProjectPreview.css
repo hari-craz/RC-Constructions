@@ -1,84 +1,8 @@
-/* Project drawings: same line system as the building, on the constant window surface */
-.pv-svg {
+/* The whole photo is shown, never cropped, on the window surface below the header */
+.pv-photo {
   display: block;
   width: 100%;
   height: 100%;
-  max-width: none;
-}
-
-.pv-svg :is(rect, line, path, circle) {
-  vector-effect: non-scaling-stroke;
-}
-
-.pv-soil {
-  fill: var(--color-surface-raised);
-}
-
-.pv-ground {
-  stroke: var(--b-ground-line, var(--color-limewash));
-  stroke-width: 3px;
-}
-
-/* Heavy section cut */
-.pv-cut {
-  fill: var(--b-mass, var(--color-concrete));
-  stroke: var(--b-mass-line, var(--color-limewash));
-  stroke-width: 3px;
-}
-
-/* Medium members and lines */
-.pv-member {
-  fill: var(--b-mass, var(--color-concrete));
-  stroke: var(--b-steel, var(--color-steel));
-  stroke-width: 2px;
-}
-
-.pv-line {
-  fill: none;
-  stroke: var(--b-steel, var(--color-steel));
-  stroke-width: 2px;
-}
-
-.pv-edge {
-  fill: none;
-  stroke: var(--b-mass-line, var(--color-limewash));
-  stroke-width: 2px;
-}
-
-.pv-wall {
-  fill: var(--b-wall, var(--color-limewash));
-  stroke: var(--b-steel, var(--color-steel));
-  stroke-width: 1px;
-}
-
-.pv-open,
-.pv-void,
-.pv-pipe {
-  fill: var(--color-formwork-dark);
-  stroke: var(--b-steel, var(--color-steel));
-  stroke-width: 2px;
-}
-
-.pv-glass {
-  fill: var(--color-surface-raised);
-}
-
-/* Hairline */
-.pv-hair {
-  fill: none;
-  stroke: var(--b-steel, var(--color-steel));
-  stroke-width: 1px;
-}
-
-.pv-label {
-  font-family: var(--font-body);
-  font-size: 24px;
-  fill: var(--color-limewash);
-}
-
-/* Below 1024 px the drawing is a ghost behind the text; its labels would be text over text */
-@media (width < 1024px) {
-  .pv-label {
-    display: none;
-  }
+  object-fit: contain;
+  padding: var(--nav-height) var(--space-6) var(--space-6);
 }

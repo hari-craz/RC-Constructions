@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ABOUT_CONTENT } from './about';
 import { COMPLETION_CONTENT } from './completion';
@@ -92,84 +93,36 @@ describe('Services content model', () => {
 });
 
 describe('Projects content model', () => {
-  it('contains exactly six projects with unique ids and non-empty strings', () => {
-    expect(PROJECTS_CONTENT.projects.length).toBe(6);
-
-    const ids = new Set<string>();
-    const numbers = new Set<string>();
-
-    PROJECTS_CONTENT.projects.forEach((project) => {
-      expect(project.id.trim()).not.toBe('');
-      expect(ids.has(project.id)).toBe(false);
-      ids.add(project.id);
-
-      expect(project.number.trim()).not.toBe('');
-      expect(numbers.has(project.number)).toBe(false);
-      numbers.add(project.number);
-
-      expect(project.name.trim()).not.toBe('');
-      expect(project.type.trim()).not.toBe('');
-      expect(project.clientType.trim()).not.toBe('');
-      expect(project.location.trim()).not.toBe('');
-      expect(project.year.trim()).not.toBe('');
-      expect(project.builtArea.trim()).not.toBe('');
-      expect(project.slug.trim()).not.toBe('');
-      expect(project.duration.trim()).not.toBe('');
-      expect(project.challenge.trim()).not.toBe('');
-      expect(project.response.trim()).not.toBe('');
-      expect(project.outcome.trim()).not.toBe('');
-      expect(project.gallery).toHaveLength(3);
-      project.gallery.forEach((g) => {
-        expect(g.id.trim()).not.toBe('');
-        expect(g.caption.trim()).not.toBe('');
-      });
-    });
+  it('has seven projects, each with a name, a summary and six photos', () => {
+    const projects = PROJECTS_CONTENT.projects;
+    expect(projects).toHaveLength(7);
+    for (const field of ['id', 'slug', 'number', 'name', 'summary'] as const) {
+      expect(new Set(projects.map((p) => p[field])).size, field).toBe(projects.length);
+      for (const p of projects) expect(p[field].trim()).not.toBe('');
+    }
+    for (const p of projects) {
+      expect(p.photos).toHaveLength(6);
+      expect(new Set(p.photos.map((photo) => photo.caption)).size, p.slug).toBe(6);
+    }
   });
 
-  it('gives every project a distinct situation, not template text', () => {
-    const projects = PROJECTS_CONTENT.projects;
-    for (const field of [
-      'challenge',
-      'response',
-      'outcome',
-      'location',
-      'type',
-      'clientType',
-    ] as const) {
-      expect(new Set(projects.map((p) => p[field])).size, field).toBe(projects.length);
-    }
-    // No two challenges share more than a third of their words
-    const words = (t: string) => new Set(t.toLowerCase().match(/[a-z]{5,}/g) ?? []);
-    for (let i = 0; i < projects.length; i++) {
-      for (let j = i + 1; j < projects.length; j++) {
-        const a = words(projects[i]?.challenge ?? '');
-        const b = words(projects[j]?.challenge ?? '');
-        const shared = [...a].filter((w) => b.has(w)).length;
-        expect(shared / Math.min(a.size, b.size)).toBeLessThan(0.34);
+  it('points every photo at a file that exists in public/', () => {
+    for (const p of PROJECTS_CONTENT.projects) {
+      for (const photo of p.photos) {
+        expect(existsSync(`public${photo.src}`), photo.src).toBe(true);
+        expect(existsSync(`public${photo.small}`), photo.small).toBe(true);
       }
     }
-  });
-
-  it('labels the set once as sample content', () => {
-    expect(PROJECTS_CONTENT.sampleNote).toBe('Sample projects for this demo.');
   });
 
   it('contains no banned marketing words and no exclamation marks', () => {
     const fullProjectsText = [
       PROJECTS_CONTENT.title,
-      PROJECTS_CONTENT.sampleNote,
       ...PROJECTS_CONTENT.projects.flatMap((p) => [
         p.name,
-        p.type,
-        p.location,
-        p.year,
-        p.builtArea,
-        p.duration,
-        p.clientType,
-        p.challenge,
-        p.response,
-        p.outcome,
-        ...p.gallery.map((g) => g.caption),
+        p.summary,
+        p.type ?? '',
+        ...p.photos.map((photo) => photo.caption),
       ]),
     ].join(' ');
 

@@ -63,7 +63,7 @@ test.describe('Phase 13 — clean console, links, pages', () => {
       await page.goto(path);
       await page.waitForTimeout(500);
     }
-    await page.goto('/#project-residential-enclave');
+    await page.goto('/#project-white-house-car-porch');
     await page.waitForTimeout(1200);
     expect(problems).toEqual([]);
     expect(await context.cookies()).toEqual([]);
@@ -170,7 +170,7 @@ test.describe('Phase 13 — copy', () => {
         if (!text || !el || el.closest('script, style, noscript, .sr-only')) continue;
         out.push({
           text,
-          inSlot: Boolean(el.closest('.gallery-slot-block, .founder-portrait-note')),
+          inSlot: Boolean(el.closest('.founder-portrait-note')),
         });
       }
       return out;
@@ -181,16 +181,17 @@ test.describe('Phase 13 — copy', () => {
       expect(findBannedClaims(text), text).toEqual([]);
       expect(text, text).not.toContain('!');
     }
-    expect(body.join(' ')).toContain('Sample projects for this demo.');
+    expect(body.join(' ')).not.toContain('Sample projects');
   });
 
   test('project overlay copy is also free of banned claims and placeholders', async ({ page }) => {
-    await open(page, '/#project-commercial-tower');
+    await open(page, '/#project-house-paved-forecourt');
     const text = (await page.locator('[data-testid="project-overlay"]').textContent()) ?? '';
     expect(findBannedClaims(text)).toEqual([]);
     expect(text).not.toMatch(/20XX|PLACEHOLDER/);
+    // Stories the company has not supplied are left out, not filled in
     for (const heading of ['The challenge', 'What we did', 'Outcome'])
-      expect(text).toContain(heading);
+      expect(text).not.toContain(heading);
   });
 });
 

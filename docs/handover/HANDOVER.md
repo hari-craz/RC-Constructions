@@ -27,7 +27,7 @@ The full list of what is still a placeholder, field by field, is **`docs/CONTENT
 ## How to swap in real photos
 
 - **Founder portrait**: commit `public/images/founder-gokul.webp` and `public/images/founder-gokul.jpg` (1200 by 1500, real image files), then set `founder.photoAvailable` to `true` in `company.ts`. A test refuses the flag if the files are missing or are not real images.
-- **Projects**: replace the six sample records in `src/content/projects.ts` with real ones (three photos each, named by the gallery ids), and remove the `sampleNote` when no sample is left. A named client needs the client's permission.
+- **Projects**: seven projects with real photos are in `src/content/projects.ts`; their titles describe the buildings. Add the real names and facts when you have them (empty fields stay hidden). Show a home only with its owner's permission.
 
 ## What is still placeholder
 

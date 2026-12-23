@@ -18,7 +18,7 @@ Still to ask the company (these rows are hidden until supplied, so nothing is sh
 - **Working hours**: not on the card. `contact.workingHours` is `null`, so the row is hidden.
 - **Which email address to publish**: the card's address is a personal-style Gmail address. It is also the `security.txt` and privacy contact. A company-domain address, once the domain is final, would be better.
 
-`contact.isSample` is `false`, so "Sample contact details for this demo." no longer appears. Still sample: the **six projects** (labelled "Sample projects for this demo" on the page) and the **privacy retention period** (`legal.retentionPeriod`, flagged `retentionIsSample`).
+`contact.isSample` is `false`, so "Sample contact details for this demo." no longer appears. The projects are real photographs with descriptive titles: please confirm the grouping, give the real names and facts, and check that each owner agrees to their home being shown. Still sample: the **privacy retention period** (`legal.retentionPeriod`, flagged `retentionIsSample`).
 
 ## 1. Form, domain, email
 
@@ -39,7 +39,7 @@ Still to ask the company (these rows are hidden until supplied, so nothing is sh
 | 8   | Track-record figures (projects, years, area, on-time share)                                                                 | `facts.*` (the "Work delivered" figures band stays hidden until given) |
 | 9   | Founder surname, title, approved quote, experience line                                                                     | `founder.*`                                                            |
 | 10  | Founder portrait: commit `public/images/founder-gokul.webp` and `.jpg` (1200 by 1500), then `founder.photoAvailable = true` | `company.ts`                                                           |
-| 11  | Six real projects with three photos each                                                                                    | `src/content/projects.ts`                                              |
+| 11  | Names and facts for the seven projects, and each owner's permission for the photos                                          | `src/content/projects.ts`                                              |
 | 12  | Official tagline and call-to-action wording, if different                                                                   | `src/content/site.ts`                                                  |
 | 13  | Logo and favicon artwork, social card (1200 by 630)                                                                         | `src/components/Logo/Logo.tsx`, `public/`                              |
 

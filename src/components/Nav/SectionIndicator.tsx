@@ -94,6 +94,7 @@ export function SectionIndicator() {
       <dialog
         ref={dialogRef}
         className="nav-sections-dialog"
+        data-lenis-prevent
         aria-label="Sections"
         onClose={() => {
           setOpen(false);

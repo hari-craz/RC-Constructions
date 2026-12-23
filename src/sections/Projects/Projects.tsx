@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useProjectPreview } from '../../app/ProjectPreviewContext';
-import { prefetchProjectDrawings } from '../../components/ProjectPreview';
 import { Sheet } from '../../components/SheetStack';
 import {
   getProjectById,
@@ -35,6 +34,9 @@ interface ProjectRowProps {
 }
 
 function ProjectRow({ project, isActive, onActivate, onOpen }: ProjectRowProps) {
+  const cover = project.photos[0];
+  const meta = [project.type, project.year].filter(Boolean).join(', ');
+  const spec = [project.location, project.builtArea].filter(Boolean).join(', ');
   return (
     <li
       className={`projects-row-item ${isActive ? 'is-active' : ''}`}
@@ -46,7 +48,7 @@ function ProjectRow({ project, isActive, onActivate, onOpen }: ProjectRowProps) 
         className="projects-row-btn"
         aria-current={isActive ? 'true' : undefined}
         aria-haspopup="dialog"
-        aria-label={`Project ${project.number}: ${project.name}, ${project.type}, ${project.location}. Click to open detail sheet.`}
+        aria-label={`Project ${project.number}: ${project.name}. ${project.summary} Open the photos.`}
         onClick={(e) => {
           onActivate(project.id);
           onOpen(project.id, e.currentTarget);
@@ -54,28 +56,35 @@ function ProjectRow({ project, isActive, onActivate, onOpen }: ProjectRowProps) 
         onFocus={() => {
           onActivate(project.id);
           prefetchOverlay();
-          prefetchProjectDrawings();
         }}
         onMouseEnter={() => {
           onActivate(project.id);
           prefetchOverlay();
-          prefetchProjectDrawings();
         }}
       >
-        <div className="projects-row-top">
-          <div className="projects-row-ident">
-            <span className="projects-row-num">{project.number}</span>
-            <h3 className="projects-row-name">{project.name}</h3>
+        {cover && (
+          <img
+            className="projects-row-thumb"
+            src={cover.small}
+            width={cover.width}
+            height={cover.height}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        <div className="projects-row-text">
+          <div className="projects-row-top">
+            <div className="projects-row-ident">
+              <span className="projects-row-num">{project.number}</span>
+              <h3 className="projects-row-name">{project.name}</h3>
+            </div>
           </div>
-          <span className="projects-row-meta">
-            {project.type}, {project.year}
-          </span>
-        </div>
-        <div className="projects-row-bottom">
-          <span className="projects-row-spec">
-            {project.location}, {project.builtArea}
-          </span>
-          <span className="projects-row-outcome">{project.outcome}</span>
+          <div className="projects-row-bottom">
+            {meta && <span className="projects-row-meta">{meta}</span>}
+            {spec && <span className="projects-row-spec">{spec}</span>}
+            <span className="projects-row-outcome">{project.outcome ?? project.summary}</span>
+          </div>
         </div>
       </button>
       <div className="projects-row-rule" aria-hidden="true" />
@@ -246,7 +255,6 @@ export function Projects() {
             <h2 id={`${stage.sectionId}-heading`} className="projects-title">
               {content.title}
             </h2>
-            <p className="projects-sample-note">{content.sampleNote}</p>
           </header>
 
           <ul ref={registerRef} className="projects-register" aria-label="Selected Projects Index">

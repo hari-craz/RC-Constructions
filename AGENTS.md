@@ -21,7 +21,7 @@ The hero 3D house is our own projection code (`src/lib/model3d/`) in a lazy chun
 
 ## Release Candidate Law (Phase 15A)
 
-Sample content must be marked on the page (contact details, projects, retention period, "Draft, pending legal review." on the legal pages) and listed in `docs/CONTENT-STATUS.md`; run `node scripts/check-links.mjs` before a release (no dead links, and `mailto:`, `tel:` and WhatsApp links must match `company.ts`). No-JS shows the static house and the finished building (`%HERO_MODEL_SVG%`, `%BUILDING_SVG%` in `index.html`). Below 1024 px the building behind the text has fainter fine lines and is never changed by what scrolls over it, and the house dims only while it dissolves; phones show Turn, Tilt, Reset and Auto-rotate with the rest behind "More". Deploy, DNS, GitHub and Vercel settings belong to Phase 15B and need the owner's approval.
+Sample content must be marked on the page (contact details, retention period, "Draft, pending legal review." on the legal pages) and listed in `docs/CONTENT-STATUS.md`; run `node scripts/check-links.mjs` before a release (no dead links, and `mailto:`, `tel:` and WhatsApp links must match `company.ts`). No-JS shows the static house and the finished building (`%HERO_MODEL_SVG%`, `%BUILDING_SVG%` in `index.html`). Below 1024 px the building behind the text has fainter fine lines and is never changed by what scrolls over it, and the house dims only while it dissolves; phones show Turn, Tilt, Reset and Auto-rotate with the rest behind "More". Deploy, DNS, GitHub and Vercel settings belong to Phase 15B and need the owner's approval.
 
 ## The Three Rules That Matter Most
 

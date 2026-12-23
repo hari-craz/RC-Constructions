@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test.describe('Phase 7B — Projects and Process Real Content', () => {
-  test('renders Projects register with 6 rows and marks the active row without layout shift', async ({
+  test('renders Projects register with 7 rows and marks the active row without layout shift', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -17,9 +17,9 @@ test.describe('Phase 7B — Projects and Process Real Content', () => {
     const title = page.getByRole('heading', { level: 2, name: /^selected projects$/i });
     await expect(title).toBeVisible();
 
-    // Verify six project rows
+    // Verify seven project rows
     const rows = page.locator('.projects-row-item');
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(7);
 
     // Phase 14: no row is active until one is hovered, focused or tapped (the window shows the
     // finished building); this replaces the old "first project active by default" behaviour

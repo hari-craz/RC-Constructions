@@ -1,6 +1,6 @@
 # Demo script: two minutes with the RC Constructions site
 
-For presenting the demo to NEXISARC. Use a laptop (1440 px wide or more) first, then show a phone for the last ten seconds. The site is a demo: say so once at the start. The phone numbers, email and address are the company's own (from its business card). The six projects are samples, and the page says so ("Sample projects for this demo." under the Projects heading).
+For presenting the demo to NEXISARC. Use a laptop (1440 px wide or more) first, then show a phone for the last ten seconds. The site is a demo: say so once at the start. The phone numbers, email and address are the company's own (from its business card). The projects show the company's own photographs; their titles only describe the buildings.
 
 Before you start: open the site in a fresh tab and wait for the thin loading line at the top of the page to finish. Let the house turn once. Keep the mouse over the house and do not scroll yet. The header links are named Principles, Process, Track record, Services, Projects and Contact: they are the About, Construction process, Work delivered, Services, Projects and Contact sections.
 
@@ -26,9 +26,9 @@ The pictures that go with each step are in `docs/handover/screens/` (file names 
 
 ## 1:15 to 1:35, work delivered, services, projects (`04-work-delivered` to `06-projects`)
 
-**Show:** pause at "Work delivered", where the windows light. Scroll through Services to Projects. Hover or tab to a project row: the drawing on the right changes to that project's drawing, and goes back when you leave the list.
+**Show:** pause at "Work delivered", where the windows light. Scroll through Services to Projects. Hover or tab to a project row: the window on the right shows that project's photo, and goes back to the building when you leave the list. Open a row to see all six photos.
 
-**Say:** "When the work is delivered, the windows are lit. Services lists the kinds of building the company works on. In Projects, hovering a row previews a drawing of that project. These six projects are samples written for the demo, and the page says so; the company's real ones go in later."
+**Say:** "When the work is delivered, the windows are lit. Services lists the kinds of building the company works on. In Projects, hovering a row shows a photograph of that project, and opening it shows six. The titles describe the buildings; the company will give the real names and details."
 
 ## 1:35 to 1:50, founder and contact (`07-founder`, `08-contact`)
 
@@ -38,7 +38,7 @@ The pictures that go with each step are in `docs/handover/screens/` (file names 
 
 ## 1:50 to 2:00, the phone
 
-**Show:** open the site on a phone, or make the window 390 px wide. Show the hero strip (Turn, Tilt, Reset, Auto-rotate, More) and scroll a few screens. On a phone the building is behind the text, so the drawing is drawn quietly and clears itself where words are over it.
+**Show:** open the site on a phone, or make the window 390 px wide. Show the hero strip (Turn, Tilt, Reset, Auto-rotate, More) and scroll a few screens. On a phone the building is behind the text, so the drawing is drawn quietly behind the words.
 
 **Say:** "On a phone the building is the background of the whole page, and the buttons are big enough to tap. Turning the house is a swipe, and a two-finger twist rolls it."
 

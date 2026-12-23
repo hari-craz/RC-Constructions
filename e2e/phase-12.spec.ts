@@ -52,13 +52,13 @@ test.describe('Phase 12 — visible defects', () => {
     }
   });
 
-  test('project overlay gallery slots use plain sentences', async ({ page }) => {
+  test('project photo captions use plain sentences', async ({ page }) => {
     await page.goto('about:blank');
-    await page.goto('/#project-residential-enclave');
+    await page.goto('/#project-white-house-car-porch');
     await page.waitForTimeout(1500);
-    const marks = await page.locator('.gallery-slot-placeholder-mark').allTextContents();
+    const marks = await page.locator('.project-overlay-caption').allTextContents();
     expect(marks.length).toBeGreaterThan(0);
-    for (const m of marks) expect(m).toMatch(/^[A-Z][a-z]/); // one project-specific sentence-case line
+    for (const m of marks) expect(m).toMatch(/^[A-Z][a-z]/); // one sentence-case line about the photo
   });
 
   test('founder portrait slot is a quiet block with one sentence and no img', async ({ page }) => {

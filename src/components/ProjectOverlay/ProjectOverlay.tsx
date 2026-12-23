@@ -4,7 +4,6 @@ import { type ProjectItem, PROJECTS_CONTENT } from '../../content/projects';
 import { useScroll } from '../../hooks/useScroll';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { loadMotion } from '../../lib/gsap';
-import '../../styles/photo-slot.css';
 import { MOTION } from '../../lib/motion';
 import './ProjectOverlay.css';
 
@@ -27,10 +26,16 @@ export function ProjectOverlay({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const { reducedMotion } = useScroll();
 
   // Scroll lock: pauses Lenis and freezes document.body overflow while open
   useScrollLock(isOpen);
+
+  // Previous and Next open the other project at its top
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [project?.id]);
 
   // Focus trap, inert management, and escape key handling
   useEffect(() => {
@@ -186,6 +191,21 @@ export function ProjectOverlay({
   const prevProject = allProjects[(currentIndex - 1 + allProjects.length) % allProjects.length];
   const nextProject = allProjects[(currentIndex + 1) % allProjects.length];
 
+  // Only the facts the company has supplied are listed
+  const specs = [
+    ['Type', project.type],
+    ['Client', project.clientType],
+    ['Location', project.location],
+    ['Year', project.year],
+    ['Built area', project.builtArea],
+    ['Duration', project.duration],
+  ].filter((spec): spec is [string, string] => Boolean(spec[1]));
+  const narrative = [
+    ['challenge', 'The challenge', project.challenge],
+    ['response', 'What we did', project.response],
+    ['outcome', 'Outcome', project.outcome],
+  ].filter((part): part is [string, string, string] => Boolean(part[2]));
+
   return createPortal(
     <div
       ref={dialogRef}
@@ -205,12 +225,13 @@ export function ProjectOverlay({
 
       {/* Riser Sheet */}
       <div ref={sheetRef} className="project-overlay-sheet">
-        <div className="project-overlay-scroll-container">
+        {/* data-lenis-prevent: the paused page scroller would otherwise swallow wheel and trackpad */}
+        <div ref={scrollRef} className="project-overlay-scroll-container" data-lenis-prevent>
           <header className="project-overlay-header">
             <h2 id="project-overlay-title" className="project-overlay-title">
               {project.name}
             </h2>
-            <p className="project-overlay-role">{project.clientType}</p>
+            <p className="project-overlay-role">{project.summary}</p>
 
             <button
               ref={closeBtnRef}
@@ -223,73 +244,49 @@ export function ProjectOverlay({
             </button>
           </header>
 
-          {/* Specifications Meta Grid */}
-          <dl className="project-overlay-specs" aria-label="Project specifications">
-            <div className="project-spec-item">
-              <dt className="project-spec-key">Type</dt>
-              <dd className="project-spec-val">{project.type}</dd>
-            </div>
-            <div className="project-spec-item">
-              <dt className="project-spec-key">Location</dt>
-              <dd className="project-spec-val">{project.location}</dd>
-            </div>
-            <div className="project-spec-item">
-              <dt className="project-spec-key">Year</dt>
-              <dd className="project-spec-val">{project.year}</dd>
-            </div>
-            <div className="project-spec-item">
-              <dt className="project-spec-key">Built area</dt>
-              <dd className="project-spec-val">{project.builtArea}</dd>
-            </div>
-            <div className="project-spec-item">
-              <dt className="project-spec-key">Duration</dt>
-              <dd className="project-spec-val">{project.duration}</dd>
-            </div>
-          </dl>
+          {specs.length > 0 && (
+            <dl className="project-overlay-specs" aria-label="Project specifications">
+              {specs.map(([key, value]) => (
+                <div key={key} className="project-spec-item">
+                  <dt className="project-spec-key">{key}</dt>
+                  <dd className="project-spec-val">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
-          {/* The challenge, what we did, the outcome */}
-          <section className="project-overlay-section" aria-labelledby="project-challenge-heading">
-            <h3 id="project-challenge-heading" className="project-overlay-section-title">
-              The challenge
-            </h3>
-            <p className="project-overlay-brief-text">{project.challenge}</p>
-          </section>
+          {narrative.map(([id, heading, text]) => (
+            <section
+              key={id}
+              className="project-overlay-section"
+              aria-labelledby={`project-${id}-heading`}
+            >
+              <h3 id={`project-${id}-heading`} className="project-overlay-section-title">
+                {heading}
+              </h3>
+              <p className="project-overlay-brief-text">{text}</p>
+            </section>
+          ))}
 
-          <section className="project-overlay-section" aria-labelledby="project-response-heading">
-            <h3 id="project-response-heading" className="project-overlay-section-title">
-              What we did
-            </h3>
-            <p className="project-overlay-brief-text">{project.response}</p>
-          </section>
-
-          <section className="project-overlay-section" aria-labelledby="project-outcome-heading">
-            <h3 id="project-outcome-heading" className="project-overlay-section-title">
-              Outcome
-            </h3>
-            <p className="project-overlay-outcome-text">{project.outcome}</p>
-          </section>
-
-          {/* Reserved Concrete Gallery Slots */}
           <section className="project-overlay-section" aria-labelledby="project-gallery-heading">
             <h3 id="project-gallery-heading" className="project-overlay-section-title">
-              Site photos
+              Photos
             </h3>
             <div className="project-overlay-gallery-grid">
-              {project.gallery.map((slot) => (
-                <figure key={slot.id} className="project-overlay-gallery-slot">
-                  <div
-                    className="gallery-slot-block photo-slot"
-                    role="img"
-                    aria-label={`Site photo to come: ${slot.caption}`}
-                  >
-                    <span className="photo-crop photo-crop-tl" />
-                    <span className="photo-crop photo-crop-tr" />
-                    <span className="photo-crop photo-crop-bl" />
-                    <span className="photo-crop photo-crop-br" />
-                    <span className="gallery-slot-placeholder-mark photo-slot-note">
-                      {slot.caption}
-                    </span>
-                  </div>
+              {project.photos.map((photo) => (
+                <figure key={photo.src} className="project-overlay-figure">
+                  <img
+                    className="project-overlay-photo"
+                    src={photo.small}
+                    srcSet={`${photo.small} ${photo.smallWidth}w, ${photo.src} ${photo.width}w`}
+                    sizes="(width < 640px) 100vw, 30vw"
+                    width={photo.width}
+                    height={photo.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption className="project-overlay-caption">{photo.caption}</figcaption>
                 </figure>
               ))}
             </div>

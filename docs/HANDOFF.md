@@ -73,12 +73,9 @@ In `src/sections/Founder/Founder.tsx`, the founder portrait occupies a dedicated
 />
 ```
 
-### Project Record Drawings & Photography
+### Project Photography
 
-In `src/components/ProjectOverlay/ProjectOverlay.tsx`, each project detail sheet contains 3 record drawing slots defined in `src/content/projects.ts`:
-
-1. Add photographic image paths to the `gallery` array in `src/content/projects.ts`.
-2. Update `ProjectOverlay.tsx` to render `<img>` tags inside `.gallery-slot-block`.
+Each project in `src/content/projects.ts` lists its photos; the files are WebP in `public/projects/<slug>/` (`1.webp` and `1-small.webp`, and so on). The first photo is the cover, used in the list and in the site window.
 
 ---
 
