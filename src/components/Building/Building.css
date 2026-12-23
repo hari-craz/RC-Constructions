@@ -246,7 +246,8 @@
     --b-wall: color-mix(in srgb, var(--color-steel) 28%, var(--color-surface-raised));
     --b-mass: color-mix(in srgb, var(--color-steel) 40%, var(--color-surface-raised));
     --b-mass-line: var(--b-steel);
-    --b-frame-line: var(--b-steel);
+    --b-detail: color-mix(in srgb, var(--color-steel) 42%, var(--color-formwork-dark));
+    --b-frame-line: var(--b-detail);
     --b-ground-line: var(--b-steel);
     --b-peg: var(--b-wall);
     --b-peg-line: var(--b-steel);
@@ -272,13 +273,17 @@
     display: none;
   }
 
-  /* Under a block of text (see textClear.ts): detail is hidden and structure keeps only its fill */
-  .building-site-window [data-clear='hide'] {
-    visibility: hidden;
-  }
-
-  .building-site-window [data-clear='bare'] {
-    stroke: none;
+  /*
+   * The fine detail is drawn fainter than the frame so the text reads over it. It is never hidden
+   * or restyled by what is scrolling over it: that made parts blink as each line of text passed.
+   */
+  .b-mullion,
+  .b-stair,
+  .b-rail,
+  .b-datum line,
+  .b-string,
+  .b-starter {
+    stroke: var(--b-detail);
   }
 
   /*

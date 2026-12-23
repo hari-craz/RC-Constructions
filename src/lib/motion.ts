@@ -122,10 +122,6 @@ export const MOTION = {
     autoStopShare: 0.005,
   },
   /** Below 1024 px, building detail (hairlines, window frames, lit panes) under a block of text is hidden. */
-  textClear: {
-    /** How far around each line of text the detail is cleared. */
-    marginPx: 6,
-  },
   /** Below 1024 px the building is a fixed full-screen layer; text is read in the upper part of it. */
   stageLayer: {
     readingShare: 0.34,

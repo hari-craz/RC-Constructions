@@ -179,10 +179,10 @@ test.describe('Phase 15A: the phone house is at full tone until it dissolves', (
 });
 
 test.describe('Phase 15A: text over the building', () => {
-  test('390x844: detail under a block of text is cleared by region, and only hidden', async ({
+  test('390x844: no part of the building blinks while text scrolls over it', async ({
     page,
   }, testInfo) => {
-    test.skip(isReduced(testInfo), 'Same logic; the motion project covers it');
+    test.skip(isReduced(testInfo), 'Same drawing; the motion project covers it');
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
@@ -192,39 +192,26 @@ test.describe('Phase 15A: text over the building', () => {
     const structure = await page.evaluate(
       () => document.getElementById('structure')?.offsetTop ?? 0,
     );
-    const counts: number[] = [];
-    for (const y of [structure + 300, structure + 700, structure + 1100]) {
-      await walkTo(page, y);
-      counts.push(await page.locator('.building-site-window [data-clear]').count());
-    }
-    expect(
-      counts.some((c) => c > 0),
-      'some detail is cleared under the text',
-    ).toBe(true);
-    // Hidden, not removed: it keeps its place and returns
-    const hiddenIsVisibilityOnly = await page.evaluate(() =>
-      [...document.querySelectorAll('.building-site-window [data-clear="hide"]')].every(
-        (e) =>
-          getComputedStyle(e).visibility === 'hidden' && getComputedStyle(e).display !== 'none',
-      ),
-    );
-    expect(hiddenIsVisibilityOnly).toBe(true);
-    // Between blocks the building is whole: not every window frame is hidden
-    const frames = await page.evaluate(() => ({
-      total: document.querySelectorAll('.building-site-window .b-frame').length,
-      shown: [...document.querySelectorAll('.building-site-window .b-frame')].filter(
-        (e) => getComputedStyle(e).visibility !== 'hidden',
-      ).length,
-    }));
-    expect(frames.shown).toBeGreaterThan(0);
-  });
-
-  test('1440x900: nothing is cleared on a wide screen', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => window.scrollTo(0, 400));
-    await page.waitForTimeout(1500);
-    expect(await page.locator('.building-site-window [data-clear]').count()).toBe(0);
+    // The building is complete here, so scrolling text over it must not change how any part is drawn
+    await walkTo(page, structure + 300);
+    const changed = await page.evaluate(async (start) => {
+      const parts = [...document.querySelectorAll('.building-site-window svg *')];
+      const look = () =>
+        parts.map((e) => {
+          const c = getComputedStyle(e);
+          return `${c.visibility} ${c.display} ${c.stroke} ${c.fill} ${c.opacity}`;
+        });
+      const first = look();
+      const seen = new Set<string>();
+      for (let y = start; y < start + 600; y += 24) {
+        window.scrollTo(0, y);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        look().forEach((value, i) => {
+          if (value !== first[i]) seen.add(parts[i]?.getAttribute('class') ?? 'svg part');
+        });
+      }
+      return [...seen];
+    }, structure + 300);
+    expect(changed).toEqual([]);
   });
 });
