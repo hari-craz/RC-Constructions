@@ -1,0 +1,198 @@
+/*
+ * The gallery takes the whole screen: it rides above the site window, so it must not pin (a
+ * pinned sheet up here would cover every sheet after it). It scrolls straight through.
+ */
+.gallery-sheet {
+  position: relative !important;
+  top: auto !important;
+  z-index: var(--z-gallery);
+}
+
+.gallery-sheet .sheet-dim-overlay {
+  display: none;
+}
+
+.gallery-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-inline: var(--page-gutter);
+}
+
+.gallery-header {
+  margin-bottom: var(--space-4);
+}
+
+.gallery-title {
+  margin: 0;
+  font-family: var(--font-headline);
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--tracking-tight);
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.gallery-intro {
+  margin: var(--space-2) 0 0;
+  max-width: 50ch;
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-normal);
+  color: var(--color-ink);
+}
+
+/* Justified row: widths follow each photo's shape, so heights match and nothing is cropped */
+.gallery-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-item {
+  flex: var(--ratio) 1 0;
+  min-width: 0;
+}
+
+.gallery-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-surface-raised);
+  border: 0;
+  cursor: zoom-in;
+}
+
+.gallery-btn:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.gallery-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ratio);
+  object-fit: cover;
+  transition: transform var(--duration-normal) var(--ease-standard);
+}
+
+.gallery-btn:hover .gallery-photo,
+.gallery-btn:focus-visible .gallery-photo {
+  transform: scale(1.03);
+}
+
+/* Each row fades up as it comes into view, where the browser can drive it from the scroll */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-row {
+      animation: gallery-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes gallery-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(var(--space-6));
+  }
+}
+
+/* Phones: wide photos take a full line, tall ones sit in pairs */
+@media (width < 640px) {
+  .gallery-row {
+    flex-wrap: wrap;
+  }
+
+  .gallery-item[data-shape='wide'] {
+    flex: 1 1 100%;
+  }
+
+  .gallery-item[data-shape='tall'] {
+    flex: 1 1 40%;
+  }
+}
+
+.gallery-lightbox {
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  color: var(--color-limewash);
+  background-color: var(--color-formwork-dark);
+  border: 0;
+}
+
+.gallery-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.gallery-lightbox-figure {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  margin: 0;
+}
+
+.gallery-lightbox-photo {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.gallery-lightbox-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  text-align: center;
+}
+
+.gallery-lightbox-project {
+  color: var(--color-concrete);
+}
+
+.gallery-lightbox-controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.gallery-lightbox-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  color: var(--color-limewash);
+  background: transparent;
+  border: 1px solid var(--color-steel);
+  cursor: pointer;
+}
+
+.gallery-lightbox-btn:hover {
+  border-color: var(--color-limewash);
+}
+
+.gallery-lightbox-btn:focus-visible {
+  outline: 2px solid var(--color-limewash);
+  outline-offset: 2px;
+}

@@ -32,6 +32,15 @@ export const ABOUT_SECTION: SectionConfig = {
   navLabel: 'Principles',
 };
 
+/** Full-width photographs, above the site window. */
+export const GALLERY_SECTION: SectionConfig = {
+  sectionId: 'gallery',
+  name: 'Gallery',
+  tone: 'dark',
+  window: false,
+  navLabel: 'Gallery',
+};
+
 export const PROCESS_SECTION: SectionConfig = {
   sectionId: 'fitout',
   name: 'Construction process',
@@ -82,6 +91,7 @@ const CONTACT_SECTION: SectionConfig = {
 export const SECTIONS: readonly SectionConfig[] = [
   HERO_SECTION,
   ABOUT_SECTION,
+  GALLERY_SECTION,
   PROCESS_SECTION,
   COMPLETION_SECTION,
   SERVICES_SECTION,
@@ -121,6 +131,7 @@ export const PROCESS_STEP_STAGES: readonly { stage: StageId; part: number }[] = 
 const STAGE_IN_VIEW: Record<string, StageId> = {
   hero: 'survey',
   foundation: 'foundation',
+  gallery: 'foundation',
   fitout: 'fitout',
   completion: 'completion',
   structure: 'completion',

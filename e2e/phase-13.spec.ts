@@ -9,6 +9,7 @@ const SITE_URL = site.siteUrl.replace(/\/$/, '');
 const SECTIONS = [
   'hero',
   'foundation',
+  'gallery',
   'structure',
   'envelope',
   'fitout',

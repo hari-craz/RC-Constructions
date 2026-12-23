@@ -2,12 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 /*
  * Phase 14: the building and the text tell the same story.
- * Order: Hero, About (#foundation), Process (#fitout), Work delivered (#completion),
+ * Order: Hero, About (#foundation), Gallery, Process (#fitout), Work delivered (#completion),
  * Services (#structure), Projects (#envelope), Founder, Contact.
  */
 const ORDER = [
   'hero',
   'foundation',
+  'gallery',
   'fitout',
   'completion',
   'structure',
@@ -15,8 +16,24 @@ const ORDER = [
   'founder',
   'contact',
 ];
-const NAV_LABELS = ['Principles', 'Process', 'Track record', 'Services', 'Projects', 'Contact'];
-const NAV_IDS = ['foundation', 'fitout', 'completion', 'structure', 'envelope', 'contact'];
+const NAV_LABELS = [
+  'Principles',
+  'Gallery',
+  'Process',
+  'Track record',
+  'Services',
+  'Projects',
+  'Contact',
+];
+const NAV_IDS = [
+  'foundation',
+  'gallery',
+  'fitout',
+  'completion',
+  'structure',
+  'envelope',
+  'contact',
+];
 // foundation 2 (About, then steps 1 to 3), structure 1 (step 4), envelope 1 (step 5),
 // fit-out 1 (step 6), completion 2 (plate and dimensions, then lit windows)
 const PARTS = 7;
@@ -54,12 +71,16 @@ async function sampleWholePage(page: Page, step: number) {
       bp: number;
       parts: number[];
       offsets: number[];
+      /** The gallery is over the site window, so nothing is expected to move. */
+      covered: boolean;
     }[] = [];
     for (let y = 0; y <= max; y += stepPx) {
       go(y);
       await wait();
+      const gallery = document.getElementById('gallery')?.getBoundingClientRect();
       out.push({
         y,
+        covered: Boolean(gallery && gallery.bottom > 0 && gallery.top < window.innerHeight),
         bp: Number(root.dataset.buildProgress),
         parts: (root.dataset.partProgress ?? '').split(',').map(Number),
         offsets: stepsEls.map((el) => {
@@ -156,7 +177,7 @@ test.describe('Phase 14: stage sync', () => {
     let lastBp = active[0]?.bp ?? 0;
     let worstGap = 0;
     for (const s of active) {
-      if (Math.abs(s.bp - lastBp) > 0.0005) {
+      if (s.covered || Math.abs(s.bp - lastBp) > 0.0005) {
         lastBp = s.bp;
         lastMoveY = s.y;
       }

@@ -284,7 +284,9 @@ export function Building({ className = '' }: BuildingProps) {
       };
       const stepRanges = () => {
         const out: [number, number][] = [];
-        let start = foundationRange()[1];
+        // Sheets between About and the process (the gallery) cover the site window: the steps
+        // start only once the process sheet is coming into view, so none is built unseen
+        let start = Math.max(foundationRange()[1], sheetTop(processSheet()) - vh());
         for (const step of steps()) {
           const end = Math.max(centred(step), start + 1);
           out.push([start, end]);

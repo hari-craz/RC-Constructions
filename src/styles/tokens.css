@@ -104,6 +104,9 @@
   --z-stage-house: 6;
   --z-sheet: 10;
   --z-site-window: 15;
+
+  /* The gallery sheet covers the site window and the house */
+  --z-gallery: 20;
   --z-overlay: 20;
   --z-nav: 30;
   --z-cursor: 40;

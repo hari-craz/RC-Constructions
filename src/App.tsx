@@ -11,6 +11,7 @@ import { About } from './sections/About';
 import { Completion } from './sections/Completion';
 import { Contact } from './sections/Contact';
 import { Founder } from './sections/Founder';
+import { Gallery } from './sections/Gallery';
 import { Hero } from './sections/Hero';
 import { Process } from './sections/Process';
 import { Projects } from './sections/Projects';
@@ -34,6 +35,7 @@ export function App() {
           <SheetStack>
             <Hero />
             <About />
+            <Gallery />
             <Process />
             <Completion />
             <Services />

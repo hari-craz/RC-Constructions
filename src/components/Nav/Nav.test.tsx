@@ -63,6 +63,7 @@ describe('Nav', () => {
     const links = within(sections).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       'Principles',
+      'Gallery',
       'Process',
       'Track record',
       'Services',
@@ -71,6 +72,7 @@ describe('Nav', () => {
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '#foundation',
+      '#gallery',
       '#fitout',
       '#completion',
       '#structure',
@@ -80,7 +82,7 @@ describe('Nav', () => {
     const current = links.filter((l) => l.getAttribute('aria-current') === 'true');
     expect(current.map((l) => l.textContent)).toEqual(['Process']);
 
-    fireEvent.click(links[3] as HTMLElement);
+    fireEvent.click(links[4] as HTMLElement);
     expect(scrollTo).toHaveBeenCalledWith('#structure');
 
     // The compact button names the current section

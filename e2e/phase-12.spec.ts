@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const SECTION_IDS = [
   'hero',
   'foundation',
+  'gallery',
   'structure',
   'envelope',
   'fitout',

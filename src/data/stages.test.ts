@@ -14,6 +14,7 @@ describe('story order and stage map', () => {
     expect(SECTIONS.map((s) => s.sectionId)).toEqual([
       'hero',
       'foundation',
+      'gallery',
       'fitout',
       'completion',
       'structure',
@@ -60,6 +61,7 @@ describe('story order and stage map', () => {
   it('holds the finished building while Services and Projects are read', () => {
     expect(getStageInView('hero')).toBe('survey');
     expect(getStageInView('foundation')).toBe('foundation');
+    expect(getStageInView('gallery')).toBe('foundation');
     expect(getStageInView('structure')).toBe('completion');
     expect(getStageInView('envelope')).toBe('completion');
   });
@@ -67,6 +69,7 @@ describe('story order and stage map', () => {
   it('lists indicator sections in page order and resolves the about alias', () => {
     expect(NAV_SECTIONS.map((s) => s.navLabel)).toEqual([
       'Principles',
+      'Gallery',
       'Process',
       'Track record',
       'Services',
