@@ -9,9 +9,11 @@ import { BUILDING_TOP, GROUND_Y } from './geometry';
 type SiteRole = 'mass' | 'wall' | 'open' | 'line';
 
 interface SiteShape {
-  tag: 'rect' | 'path' | 'circle';
+  tag: 'rect' | 'path' | 'circle' | 'g';
   role: SiteRole;
   attrs: Record<string, number | string>;
+  /** A group's shapes. Groups name the parts that move (`data-life`). */
+  shapes?: SiteShape[];
 }
 
 /** One thing built in one go. `rise` grows it from its base; otherwise it fades in. */
@@ -35,6 +37,13 @@ const circle = (role: SiteRole, cx: number, cy: number, r: number): SiteShape =>
   tag: 'circle',
   role,
   attrs: { cx, cy, r },
+});
+
+const group = (attrs: Record<string, number | string>, shapes: SiteShape[]): SiteShape => ({
+  tag: 'g',
+  role: 'line',
+  attrs,
+  shapes,
 });
 
 const range = (from: number, to: number, step: number) =>
@@ -146,13 +155,24 @@ function tree(id: string, x: number, height: number, r: number): SiteItem {
   };
 }
 
-/** A standing person, about 1.7 m at the drawing's scale. */
-function person(x: number): SiteShape[] {
-  return [
-    circle('wall', x, 566, 6),
-    path(`M${x - 7} 600L${x - 4} 575H${x + 4}L${x + 7} 600Z`, 'wall'),
-    path(`M${x - 3} 600V${GROUND_Y}M${x + 3} 600V${GROUND_Y}`),
-  ];
+/** A person, about 1.7 m at the drawing's scale. */
+function person(x: number): SiteShape {
+  const leg = (at: number) =>
+    group({ 'data-life': 'leg', 'data-x': at, 'data-y': 600 }, [path(`M${at} 600V${GROUND_Y}`)]);
+  return group({ 'data-life': 'walker' }, [
+    circle('open', x, 566, 7),
+    path(`M${x - 8} 600L${x - 5} 575H${x + 5}L${x + 8} 600Z`, 'open'),
+    leg(x - 3),
+    leg(x + 3),
+  ]);
+}
+
+/** A wheel with spokes, so that its turning shows. */
+function wheel(x: number): SiteShape {
+  return group({ 'data-life': 'wheel', 'data-cx': x, 'data-cy': 608 }, [
+    circle('open', x, 608, 12),
+    path(`M${x - 12} 608H${x + 12}M${x} 596V${GROUND_Y}`),
+  ]);
 }
 
 export const LANDSCAPE: readonly SiteItem[] = [
@@ -163,15 +183,18 @@ export const LANDSCAPE: readonly SiteItem[] = [
     rise: true,
     shapes: [185, 330, 358, 500, 850, 880, 940].map((x) => circle('mass', x, 608, 12)),
   },
+  { id: 'people', rise: false, shapes: [person(584), person(606)] },
+  // Last, so the car passes in front of everything else
   {
     id: 'car',
     rise: false,
     shapes: [
-      path('M204 608V592L232 588L254 572H306L330 589L350 593V608Z', 'mass'),
-      path('M258 576H278V589H244ZM284 576H303L321 589H284Z', 'open'),
-      circle('open', 236, 608, 12),
-      circle('open', 318, 608, 12),
+      group({ 'data-life': 'car' }, [
+        path('M204 608V592L232 588L254 572H306L330 589L350 593V608Z', 'mass'),
+        path('M258 576H278V589H244ZM284 576H303L321 589H284Z', 'open'),
+        wheel(236),
+        wheel(318),
+      ]),
     ],
   },
-  { id: 'people', rise: false, shapes: [...person(584), ...person(606)] },
 ];

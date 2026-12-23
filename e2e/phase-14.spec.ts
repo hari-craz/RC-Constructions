@@ -661,3 +661,39 @@ test.describe('Phase 14: project photos', () => {
     expect(new Set(captions).size).toBe(6);
   });
 });
+
+test.describe('Site life: the car and people on the finished site', () => {
+  const car = '.building-svg [data-life="car"]';
+  const at = (page: Page) => page.locator(car).evaluate((el) => el.getAttribute('transform') ?? '');
+
+  test('they move while Projects is read, and can be paused', async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.use?.contextOptions?.reducedMotion === 'reduce' ||
+        (page.viewportSize()?.width ?? 0) < 1024,
+      'Wide screens with motion only',
+    );
+    await open(page, 'envelope');
+    await page.mouse.move(0, 0);
+    // The car is parked first, then drives off
+    await expect.poll(() => at(page), { timeout: 10_000 }).not.toBe('');
+    const first = await at(page);
+    await expect.poll(() => at(page), { timeout: 10_000 }).not.toBe(first);
+    await page.getByRole('button', { name: 'Pause movement' }).click();
+    const stopped = await at(page);
+    await page.waitForTimeout(600);
+    expect(await at(page)).toBe(stopped);
+    await expect(page.getByRole('button', { name: 'Play movement' })).toBeVisible();
+  });
+
+  test('nothing moves under reduced motion or on narrow screens', async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.use?.contextOptions?.reducedMotion !== 'reduce' &&
+        (page.viewportSize()?.width ?? 0) >= 1024,
+      'Reduced motion or narrow screens',
+    );
+    await open(page, 'envelope');
+    await page.waitForTimeout(3500);
+    expect(await at(page)).toBe('');
+    await expect(page.getByRole('button', { name: /movement/ })).toHaveCount(0);
+  });
+});

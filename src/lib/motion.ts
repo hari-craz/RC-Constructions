@@ -164,6 +164,20 @@ export const MOTION = {
     /** The first part of the foundation (excavation) is scrubbed over at least this much scroll (viewports). */
     foundationMinViewport: 0.25,
   },
+  /** The car and the people on the finished site (viewBox units and seconds). */
+  siteLife: {
+    carSpeed: 170,
+    carParkSeconds: 2,
+    carAwaySeconds: 1,
+    /** How far right of its parking spot the car is out of view, and how far left it comes from. */
+    carExit: 900,
+    carEnter: -400,
+    wheelRadius: 12,
+    walkSpeed: 26,
+    walkRange: 150,
+    stepSeconds: 0.45,
+    legSwingDegrees: 22,
+  },
   stats: {
     countDuration: 1.6,
     ease: 'power2.out',

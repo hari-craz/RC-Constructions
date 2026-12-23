@@ -51,6 +51,7 @@ import {
 import { SiteItems } from './SiteItems';
 import { EXTERNAL_WORKS, LANDSCAPE, ROOF_WORKS } from './siteWorks';
 import { centreScroll, sheetEndScroll, sheetTop } from './stageSync';
+import { useSiteLife } from './useSiteLife';
 import './Building.css';
 
 export interface BuildingProps {
@@ -106,6 +107,20 @@ export function Building({ className = '' }: BuildingProps) {
   const [shownSlug, setShownSlug] = useState<string | null>(null);
   // Keep the last drawing mounted while it fades out (derived during render, not in an effect)
   if (activeProject && activeProject.slug !== shownSlug) setShownSlug(activeProject.slug);
+
+  // The car and people move while Projects is read beside the drawing: not behind text (narrow
+  // screens), not under a project photo, not under reduced motion, and the visitor can stop them
+  const [lifePaused, setLifePaused] = useState(false);
+  const lifeShown =
+    mounted &&
+    !reducedMotion &&
+    !phone &&
+    !previewVisible &&
+    activeSection === PROJECTS_SECTION.sectionId;
+  useSiteLife(containerRef, {
+    enabled: mounted && !reducedMotion && !phone,
+    running: lifeShown && !lifePaused,
+  });
 
   useEffect(() => {
     activeSectionRef.current = activeSection;
@@ -649,375 +664,387 @@ export function Building({ className = '' }: BuildingProps) {
   const dimWidthY = BUILDING_TOP - 82;
 
   return (
-    <aside
-      ref={containerRef}
-      className={`building-site-window ${isVisible ? 'is-visible' : ''} ${className}`.trim()}
-      data-section={activeSection}
-      data-stage={reducedMotion ? staticStage : undefined}
-      data-static={reducedMotion ? 'true' : undefined}
-      data-preview={previewVisible ? 'true' : 'false'}
-      aria-hidden="true"
-    >
-      <svg
-        className="building-svg"
-        viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-        preserveAspectRatio={phone ? 'xMidYMid meet' : 'xMidYMax meet'}
-        role="presentation"
-        focusable="false"
+    <>
+      {lifeShown && (
+        <button type="button" className="site-life-toggle" onClick={() => setLifePaused((p) => !p)}>
+          {lifePaused ? 'Play movement' : 'Pause movement'}
+        </button>
+      )}
+      <aside
+        ref={containerRef}
+        className={`building-site-window ${isVisible ? 'is-visible' : ''} ${className}`.trim()}
+        data-section={activeSection}
+        data-stage={reducedMotion ? staticStage : undefined}
+        data-static={reducedMotion ? 'true' : undefined}
+        data-preview={previewVisible ? 'true' : 'false'}
+        aria-hidden="true"
       >
-        <g className="b-camera">
-          {/* Ground: soil mass and the ground line run the full width of the window */}
-          <rect className="b-soil" x={-4000} y={GROUND_Y} width={9000} height={4000} />
-          <line className="b-ground-line" x1={-4000} y1={GROUND_Y} x2={5000} y2={GROUND_Y} />
+        <svg
+          className="building-svg"
+          viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+          preserveAspectRatio={phone ? 'xMidYMid meet' : 'xMidYMax meet'}
+          role="presentation"
+          focusable="false"
+        >
+          <g className="b-camera">
+            {/* Ground: soil mass and the ground line run the full width of the window */}
+            <rect className="b-soil" x={-4000} y={GROUND_Y} width={9000} height={4000} />
+            <line className="b-ground-line" x1={-4000} y1={GROUND_Y} x2={5000} y2={GROUND_Y} />
 
-          {/* STAGE 2: FOUNDATION */}
-          <g id="stage-foundation" className="stage-group">
-            <polygon className="b-pit" points={PIT_POINTS.map((pt) => pt.join(',')).join(' ')} />
-            <line
-              className="b-string"
-              x1={PEGS[0].x}
-              x2={PEGS[1].x}
-              y1={GROUND_Y - STRING_HEIGHT}
-              y2={GROUND_Y - STRING_HEIGHT}
-            />
-            {PEGS.map((peg) => (
-              <g key={peg.x} className="b-peg b-setout">
-                <rect x={peg.x - 3} y={GROUND_Y - peg.height} width={6} height={peg.height + 14} />
-                <rect x={peg.x - 16} y={GROUND_Y - peg.height} width={32} height={6} />
-              </g>
-            ))}
-            <g className="b-setout">
-              <g className="b-datum">
-                <line
-                  x1={DATUM_STAFF.x}
-                  y1={GROUND_Y}
-                  x2={DATUM_STAFF.x}
-                  y2={GROUND_Y - DATUM_STAFF.height}
-                />
-                {Array.from({ length: DATUM_STAFF.height / DATUM_STAFF.tickGap }, (_, i) => (
-                  <line
-                    key={i}
-                    x1={DATUM_STAFF.x}
-                    x2={DATUM_STAFF.x + (i % 2 === 0 ? 16 : 9)}
-                    y1={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
-                    y2={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
+            {/* STAGE 2: FOUNDATION */}
+            <g id="stage-foundation" className="stage-group">
+              <polygon className="b-pit" points={PIT_POINTS.map((pt) => pt.join(',')).join(' ')} />
+              <line
+                className="b-string"
+                x1={PEGS[0].x}
+                x2={PEGS[1].x}
+                y1={GROUND_Y - STRING_HEIGHT}
+                y2={GROUND_Y - STRING_HEIGHT}
+              />
+              {PEGS.map((peg) => (
+                <g key={peg.x} className="b-peg b-setout">
+                  <rect
+                    x={peg.x - 3}
+                    y={GROUND_Y - peg.height}
+                    width={6}
+                    height={peg.height + 14}
                   />
-                ))}
-                <text className="b-level-label" x={DATUM_STAFF.x - 6} y={GROUND_Y + 36}>
-                  0.00 m
-                </text>
-                <text className="b-level-label" x={DATUM_STAFF.x - 6} y={PIT_BOTTOM - 6}>
-                  -3.20 m
-                </text>
-              </g>
-            </g>
-            {COLUMN_LEFTS.map((x) => (
-              <path key={x} className="b-starter" d={starterCage(x)} />
-            ))}
-            {FOOTINGS.map((f) => (
-              <rect
-                key={f.x}
-                className="b-footing"
-                x={f.x}
-                y={FOOTING.top}
-                width={f.width}
-                height={FOOTING.height}
-              />
-            ))}
-            {COLUMN_LEFTS.map((x) => (
-              <rect
-                key={x}
-                className="b-stub"
-                x={x}
-                y={GROUND_Y}
-                width={COLUMN_WIDTH}
-                height={FOOTING.top - GROUND_Y}
-              />
-            ))}
-            <rect
-              className="b-stub"
-              x={FRAME.coreLeft + 10}
-              y={GROUND_Y}
-              width={FRAME.right - FRAME.coreLeft - 20}
-              height={FOOTING.top - GROUND_Y}
-            />
-            <rect
-              className="b-tie"
-              x={COLUMN_LEFTS[0]}
-              y={TIE_BEAM.y}
-              width={FRAME.coreLeft - COLUMN_LEFTS[0]}
-              height={TIE_BEAM.height}
-            />
-            <rect
-              className="b-ground-slab"
-              x={FRAME.left - 4}
-              y={SLAB_TOPS[0]}
-              width={frameWidth + 8}
-              height={SLAB_THICKNESS}
-            />
-          </g>
-
-          {/* STAGE 4: ENVELOPE (drawn behind the frame) */}
-          <g id="stage-envelope" className="stage-group">
-            {STOREYS.flatMap((s) => {
-              const wall = wallBounds(s);
-              return BAYS.map((bay, i) => (
-                <rect
-                  key={`w${s}${i}`}
-                  className="b-wall"
-                  data-storey={s}
-                  x={bay.left}
-                  y={wall.top}
-                  width={bay.right - bay.left}
-                  height={wall.height}
-                />
-              ));
-            })}
-            {WINDOWS.map((w) => (
-              <rect
-                key={`o${w.id}`}
-                className="b-opening"
-                data-storey={w.storey}
-                x={w.x}
-                y={w.y}
-                width={w.width}
-                height={w.height}
-              />
-            ))}
-            <rect
-              className="b-opening"
-              data-storey={0}
-              x={ENTRANCE.x}
-              y={ENTRANCE.y}
-              width={ENTRANCE.width}
-              height={ENTRANCE.height}
-            />
-            <rect
-              className="b-parapet b-parapet-wall"
-              x={FRAME.left}
-              y={SLAB_TOPS[4] - 20}
-              width={frameWidth}
-              height={20}
-            />
-            <rect
-              className="b-parapet b-parapet-cap"
-              x={FRAME.left - 6}
-              y={BUILDING_TOP}
-              width={frameWidth + 12}
-              height={6}
-            />
-          </g>
-
-          {/* STAGE 3: STRUCTURE */}
-          <g id="stage-structure" className="stage-group">
-            {STOREYS.map((s) => {
-              const { ceiling, height } = storeyBounds(s);
-              const slabTop = SLAB_TOPS[s + 1] as number;
-              const roof = s === STOREY_COUNT - 1;
-              return (
-                <g key={s} className="b-level" data-level={s}>
-                  {COLUMN_LEFTS.map((x) => (
-                    <rect
-                      key={x}
-                      className="b-col"
-                      x={x}
-                      y={ceiling}
-                      width={COLUMN_WIDTH}
-                      height={height}
+                  <rect x={peg.x - 16} y={GROUND_Y - peg.height} width={32} height={6} />
+                </g>
+              ))}
+              <g className="b-setout">
+                <g className="b-datum">
+                  <line
+                    x1={DATUM_STAFF.x}
+                    y1={GROUND_Y}
+                    x2={DATUM_STAFF.x}
+                    y2={GROUND_Y - DATUM_STAFF.height}
+                  />
+                  {Array.from({ length: DATUM_STAFF.height / DATUM_STAFF.tickGap }, (_, i) => (
+                    <line
+                      key={i}
+                      x1={DATUM_STAFF.x}
+                      x2={DATUM_STAFF.x + (i % 2 === 0 ? 16 : 9)}
+                      y1={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
+                      y2={GROUND_Y - (i + 1) * DATUM_STAFF.tickGap}
                     />
                   ))}
-                  <rect
-                    className="b-core"
-                    x={FRAME.coreLeft}
-                    y={ceiling}
-                    width={FRAME.right - FRAME.coreLeft}
-                    height={height}
-                  />
-                  <rect
-                    className="b-beam"
-                    x={FRAME.left}
-                    y={ceiling}
-                    width={FRAME.coreLeft - FRAME.left}
-                    height={BEAM_DEPTH}
-                  />
-                  <rect
-                    className="b-slab"
-                    x={FRAME.left - (roof ? 8 : 4)}
-                    y={slabTop}
-                    width={frameWidth + (roof ? 16 : 8)}
-                    height={SLAB_THICKNESS}
-                  />
+                  <text className="b-level-label" x={DATUM_STAFF.x - 6} y={GROUND_Y + 36}>
+                    0.00 m
+                  </text>
+                  <text className="b-level-label" x={DATUM_STAFF.x - 6} y={PIT_BOTTOM - 6}>
+                    -3.20 m
+                  </text>
                 </g>
-              );
-            })}
-          </g>
-
-          {/* STAGE 5: FIT-OUT */}
-          <g id="stage-fitout" className="stage-group">
-            {WINDOWS.map((w) => (
-              <g key={`f${w.id}`} className="b-fit" data-fit="a">
-                <rect
-                  className="b-pane"
-                  x={w.x + PANE_INSET}
-                  y={w.y + PANE_INSET}
-                  width={w.width - PANE_INSET * 2}
-                  height={w.height - PANE_INSET * 2}
-                />
-                <rect className="b-frame" x={w.x} y={w.y} width={w.width} height={w.height} />
-                <line
-                  className="b-mullion"
-                  x1={w.x + w.width / 2}
-                  y1={w.y}
-                  x2={w.x + w.width / 2}
-                  y2={w.y + w.height}
-                />
-                <line
-                  className="b-mullion"
-                  x1={w.x}
-                  y1={w.y + 20}
-                  x2={w.x + w.width}
-                  y2={w.y + 20}
-                />
               </g>
-            ))}
-            <g className="b-fit" data-fit="b">
+              {COLUMN_LEFTS.map((x) => (
+                <path key={x} className="b-starter" d={starterCage(x)} />
+              ))}
+              {FOOTINGS.map((f) => (
+                <rect
+                  key={f.x}
+                  className="b-footing"
+                  x={f.x}
+                  y={FOOTING.top}
+                  width={f.width}
+                  height={FOOTING.height}
+                />
+              ))}
+              {COLUMN_LEFTS.map((x) => (
+                <rect
+                  key={x}
+                  className="b-stub"
+                  x={x}
+                  y={GROUND_Y}
+                  width={COLUMN_WIDTH}
+                  height={FOOTING.top - GROUND_Y}
+                />
+              ))}
               <rect
-                className="b-frame"
+                className="b-stub"
+                x={FRAME.coreLeft + 10}
+                y={GROUND_Y}
+                width={FRAME.right - FRAME.coreLeft - 20}
+                height={FOOTING.top - GROUND_Y}
+              />
+              <rect
+                className="b-tie"
+                x={COLUMN_LEFTS[0]}
+                y={TIE_BEAM.y}
+                width={FRAME.coreLeft - COLUMN_LEFTS[0]}
+                height={TIE_BEAM.height}
+              />
+              <rect
+                className="b-ground-slab"
+                x={FRAME.left - 4}
+                y={SLAB_TOPS[0]}
+                width={frameWidth + 8}
+                height={SLAB_THICKNESS}
+              />
+            </g>
+
+            {/* STAGE 4: ENVELOPE (drawn behind the frame) */}
+            <g id="stage-envelope" className="stage-group">
+              {STOREYS.flatMap((s) => {
+                const wall = wallBounds(s);
+                return BAYS.map((bay, i) => (
+                  <rect
+                    key={`w${s}${i}`}
+                    className="b-wall"
+                    data-storey={s}
+                    x={bay.left}
+                    y={wall.top}
+                    width={bay.right - bay.left}
+                    height={wall.height}
+                  />
+                ));
+              })}
+              {WINDOWS.map((w) => (
+                <rect
+                  key={`o${w.id}`}
+                  className="b-opening"
+                  data-storey={w.storey}
+                  x={w.x}
+                  y={w.y}
+                  width={w.width}
+                  height={w.height}
+                />
+              ))}
+              <rect
+                className="b-opening"
+                data-storey={0}
                 x={ENTRANCE.x}
                 y={ENTRANCE.y}
                 width={ENTRANCE.width}
                 height={ENTRANCE.height}
               />
               <rect
-                className="b-door"
-                x={ENTRANCE.x + 5}
-                y={ENTRANCE.y + 5}
-                width={ENTRANCE.width / 2 - 7}
-                height={ENTRANCE.height - 5}
+                className="b-parapet b-parapet-wall"
+                x={FRAME.left}
+                y={SLAB_TOPS[4] - 20}
+                width={frameWidth}
+                height={20}
               />
               <rect
-                className="b-door"
-                x={ENTRANCE.x + ENTRANCE.width / 2 + 2}
-                y={ENTRANCE.y + 5}
-                width={ENTRANCE.width / 2 - 7}
-                height={ENTRANCE.height - 5}
-              />
-              <rect
-                className="b-canopy"
-                x={CANOPY.x}
-                y={CANOPY.y}
-                width={CANOPY.width}
-                height={CANOPY.height}
+                className="b-parapet b-parapet-cap"
+                x={FRAME.left - 6}
+                y={BUILDING_TOP}
+                width={frameWidth + 12}
+                height={6}
               />
             </g>
-            <g className="b-fit" data-fit="b">
-              <rect
-                className="b-opening b-slit"
-                x={CORE_SLIT.x}
-                y={CORE_SLIT.y}
-                width={CORE_SLIT.width}
-                height={CORE_SLIT.height}
-              />
-              <polyline className="b-stair" points={STAIR_POINTS} />
-            </g>
-            {RAILINGS.map((r) => (
-              <path key={r.id} className="b-fit b-rail" data-fit="a" d={r.d} />
-            ))}
-          </g>
 
-          {/* STAGE 6: COMPLETION — rooftop works and name plate */}
-          <g id="stage-completion" className="stage-group">
-            <g className="b-roofworks">
-              <SiteItems items={ROOF_WORKS} />
+            {/* STAGE 3: STRUCTURE */}
+            <g id="stage-structure" className="stage-group">
+              {STOREYS.map((s) => {
+                const { ceiling, height } = storeyBounds(s);
+                const slabTop = SLAB_TOPS[s + 1] as number;
+                const roof = s === STOREY_COUNT - 1;
+                return (
+                  <g key={s} className="b-level" data-level={s}>
+                    {COLUMN_LEFTS.map((x) => (
+                      <rect
+                        key={x}
+                        className="b-col"
+                        x={x}
+                        y={ceiling}
+                        width={COLUMN_WIDTH}
+                        height={height}
+                      />
+                    ))}
+                    <rect
+                      className="b-core"
+                      x={FRAME.coreLeft}
+                      y={ceiling}
+                      width={FRAME.right - FRAME.coreLeft}
+                      height={height}
+                    />
+                    <rect
+                      className="b-beam"
+                      x={FRAME.left}
+                      y={ceiling}
+                      width={FRAME.coreLeft - FRAME.left}
+                      height={BEAM_DEPTH}
+                    />
+                    <rect
+                      className="b-slab"
+                      x={FRAME.left - (roof ? 8 : 4)}
+                      y={slabTop}
+                      width={frameWidth + (roof ? 16 : 8)}
+                      height={SLAB_THICKNESS}
+                    />
+                  </g>
+                );
+              })}
             </g>
-            <g className="b-plate">
-              <rect
-                className="b-plate-box"
-                x={NAME_PLATE.x}
-                y={NAME_PLATE.y}
-                width={NAME_PLATE.width}
-                height={NAME_PLATE.height}
+
+            {/* STAGE 5: FIT-OUT */}
+            <g id="stage-fitout" className="stage-group">
+              {WINDOWS.map((w) => (
+                <g key={`f${w.id}`} className="b-fit" data-fit="a">
+                  <rect
+                    className="b-pane"
+                    x={w.x + PANE_INSET}
+                    y={w.y + PANE_INSET}
+                    width={w.width - PANE_INSET * 2}
+                    height={w.height - PANE_INSET * 2}
+                  />
+                  <rect className="b-frame" x={w.x} y={w.y} width={w.width} height={w.height} />
+                  <line
+                    className="b-mullion"
+                    x1={w.x + w.width / 2}
+                    y1={w.y}
+                    x2={w.x + w.width / 2}
+                    y2={w.y + w.height}
+                  />
+                  <line
+                    className="b-mullion"
+                    x1={w.x}
+                    y1={w.y + 20}
+                    x2={w.x + w.width}
+                    y2={w.y + 20}
+                  />
+                </g>
+              ))}
+              <g className="b-fit" data-fit="b">
+                <rect
+                  className="b-frame"
+                  x={ENTRANCE.x}
+                  y={ENTRANCE.y}
+                  width={ENTRANCE.width}
+                  height={ENTRANCE.height}
+                />
+                <rect
+                  className="b-door"
+                  x={ENTRANCE.x + 5}
+                  y={ENTRANCE.y + 5}
+                  width={ENTRANCE.width / 2 - 7}
+                  height={ENTRANCE.height - 5}
+                />
+                <rect
+                  className="b-door"
+                  x={ENTRANCE.x + ENTRANCE.width / 2 + 2}
+                  y={ENTRANCE.y + 5}
+                  width={ENTRANCE.width / 2 - 7}
+                  height={ENTRANCE.height - 5}
+                />
+                <rect
+                  className="b-canopy"
+                  x={CANOPY.x}
+                  y={CANOPY.y}
+                  width={CANOPY.width}
+                  height={CANOPY.height}
+                />
+              </g>
+              <g className="b-fit" data-fit="b">
+                <rect
+                  className="b-opening b-slit"
+                  x={CORE_SLIT.x}
+                  y={CORE_SLIT.y}
+                  width={CORE_SLIT.width}
+                  height={CORE_SLIT.height}
+                />
+                <polyline className="b-stair" points={STAIR_POINTS} />
+              </g>
+              {RAILINGS.map((r) => (
+                <path key={r.id} className="b-fit b-rail" data-fit="a" d={r.d} />
+              ))}
+            </g>
+
+            {/* STAGE 6: COMPLETION — rooftop works and name plate */}
+            <g id="stage-completion" className="stage-group">
+              <g className="b-roofworks">
+                <SiteItems items={ROOF_WORKS} />
+              </g>
+              <g className="b-plate">
+                <rect
+                  className="b-plate-box"
+                  x={NAME_PLATE.x}
+                  y={NAME_PLATE.y}
+                  width={NAME_PLATE.width}
+                  height={NAME_PLATE.height}
+                />
+                <text
+                  className="b-plate-text"
+                  x={NAME_PLATE.x + NAME_PLATE.width / 2}
+                  y={NAME_PLATE.y + NAME_PLATE.height / 2 + 5}
+                  textAnchor="middle"
+                >
+                  RC Constructions
+                </text>
+              </g>
+            </g>
+
+            {/* STAGE 7: EXTERNAL WORKS and STAGE 8: LANDSCAPE */}
+            <g id="stage-external" className="stage-group b-external">
+              <SiteItems items={EXTERNAL_WORKS} />
+            </g>
+            <g id="stage-landscape" className="stage-group b-landscape">
+              <SiteItems items={LANDSCAPE} />
+            </g>
+
+            {/* Dimension lines: amber hairlines with two sentence-case labels */}
+            <g id="stage-dimensions" className="stage-group">
+              <line
+                className="b-dim b-dim-vertical"
+                x1={dimX}
+                y1={BUILDING_TOP}
+                x2={dimX}
+                y2={GROUND_Y}
+              />
+              <line
+                className="b-dim b-dim-tick"
+                x1={dimX - 12}
+                y1={BUILDING_TOP}
+                x2={dimX + 12}
+                y2={BUILDING_TOP}
+              />
+              <line
+                className="b-dim b-dim-tick"
+                x1={dimX - 12}
+                y1={GROUND_Y}
+                x2={dimX + 12}
+                y2={GROUND_Y}
+              />
+              <text className="b-dim-label" x={dimX + 10} y={(BUILDING_TOP + GROUND_Y) / 2}>
+                15.40 m
+              </text>
+              <line
+                className="b-dim b-dim-horizontal"
+                x1={FRAME.left}
+                y1={dimWidthY}
+                x2={FRAME.right}
+                y2={dimWidthY}
+              />
+              <line
+                className="b-dim b-dim-tick"
+                x1={FRAME.left}
+                y1={dimWidthY - 12}
+                x2={FRAME.left}
+                y2={dimWidthY + 12}
+              />
+              <line
+                className="b-dim b-dim-tick"
+                x1={FRAME.right}
+                y1={dimWidthY - 12}
+                x2={FRAME.right}
+                y2={dimWidthY + 12}
               />
               <text
-                className="b-plate-text"
-                x={NAME_PLATE.x + NAME_PLATE.width / 2}
-                y={NAME_PLATE.y + NAME_PLATE.height / 2 + 5}
+                className="b-dim-label"
+                x={(FRAME.left + FRAME.right) / 2}
+                y={dimWidthY + 18}
                 textAnchor="middle"
               >
-                RC Constructions
+                17.40 m
               </text>
             </g>
           </g>
-
-          {/* STAGE 7: EXTERNAL WORKS and STAGE 8: LANDSCAPE */}
-          <g id="stage-external" className="stage-group b-external">
-            <SiteItems items={EXTERNAL_WORKS} />
-          </g>
-          <g id="stage-landscape" className="stage-group b-landscape">
-            <SiteItems items={LANDSCAPE} />
-          </g>
-
-          {/* Dimension lines: amber hairlines with two sentence-case labels */}
-          <g id="stage-dimensions" className="stage-group">
-            <line
-              className="b-dim b-dim-vertical"
-              x1={dimX}
-              y1={BUILDING_TOP}
-              x2={dimX}
-              y2={GROUND_Y}
-            />
-            <line
-              className="b-dim b-dim-tick"
-              x1={dimX - 12}
-              y1={BUILDING_TOP}
-              x2={dimX + 12}
-              y2={BUILDING_TOP}
-            />
-            <line
-              className="b-dim b-dim-tick"
-              x1={dimX - 12}
-              y1={GROUND_Y}
-              x2={dimX + 12}
-              y2={GROUND_Y}
-            />
-            <text className="b-dim-label" x={dimX + 10} y={(BUILDING_TOP + GROUND_Y) / 2}>
-              15.40 m
-            </text>
-            <line
-              className="b-dim b-dim-horizontal"
-              x1={FRAME.left}
-              y1={dimWidthY}
-              x2={FRAME.right}
-              y2={dimWidthY}
-            />
-            <line
-              className="b-dim b-dim-tick"
-              x1={FRAME.left}
-              y1={dimWidthY - 12}
-              x2={FRAME.left}
-              y2={dimWidthY + 12}
-            />
-            <line
-              className="b-dim b-dim-tick"
-              x1={FRAME.right}
-              y1={dimWidthY - 12}
-              x2={FRAME.right}
-              y2={dimWidthY + 12}
-            />
-            <text
-              className="b-dim-label"
-              x={(FRAME.left + FRAME.right) / 2}
-              y={dimWidthY + 18}
-              textAnchor="middle"
-            >
-              17.40 m
-            </text>
-          </g>
-        </g>
-      </svg>
-      <div className="building-preview" aria-hidden="true">
-        {shownSlug && !phone && <ProjectPreview slug={shownSlug} />}
-      </div>
-    </aside>
+        </svg>
+        <div className="building-preview" aria-hidden="true">
+          {shownSlug && !phone && <ProjectPreview slug={shownSlug} />}
+        </div>
+      </aside>
+    </>
   );
 }

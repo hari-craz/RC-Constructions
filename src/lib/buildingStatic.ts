@@ -29,15 +29,19 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const rect = (cls: string, x: number, y: number, w: number, h: number) =>
   `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
+type Shape = SiteItem['shapes'][number];
+
+function markup({ tag, role, attrs, shapes }: Shape): string {
+  const list = Object.entries(attrs)
+    .map(([name, value]) => ` ${name}="${value}"`)
+    .join('');
+  if (tag === 'g') return `<g${list}>${(shapes ?? []).map(markup).join('')}</g>`;
+  return `<${tag} class="sb-w-${role}"${list}/>`;
+}
+
 /** The rooftop, external works and landscaping, from the same data as the scrolled drawing. */
 const siteWorks = (items: readonly SiteItem[]) =>
-  items
-    .flatMap((item) => item.shapes)
-    .map(({ tag, role, attrs }) => {
-      const list = Object.entries(attrs).map(([name, value]) => `${name}="${value}"`);
-      return `<${tag} class="sb-w-${role}" ${list.join(' ')}/>`;
-    })
-    .join('');
+  items.flatMap((item) => item.shapes.map(markup)).join('');
 
 /**
  * The finished building (all stages complete, every window lit) as a standalone SVG string. It is
