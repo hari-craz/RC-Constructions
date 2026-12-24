@@ -13,6 +13,7 @@ import {
   landedView,
   restingView,
   smooth,
+  turnedView,
   viewAt,
   wrapAngle,
   type Area,
@@ -73,6 +74,8 @@ export class ModelController {
   private last = 0;
   private density = 1;
   private quality = 0;
+  /** The machine cannot keep up even at the smallest drawing size. */
+  private easy = false;
   private slowFrames = 0;
   private countedFrames = 0;
   private drawMs = 0;
@@ -139,13 +142,15 @@ export class ModelController {
   private tick(now: number) {
     this.raf = 0;
     if (this.destroyed) return;
-    if (this.last && now - this.last < 1000 / M.maxFps - 3) {
+    // A hand on the house and the scroll are always followed at full speed
+    const fps = this.easy && this.turning && this.m === 0 ? M.easyFps : M.maxFps;
+    if (this.last && now - this.last < 1000 / fps - 3) {
       this.request();
       return;
     }
     const passed = this.last ? now - this.last : 1000 / M.maxFps;
     this.last = now;
-    const dt = Math.min(0.05, passed / 1000);
+    const dt = Math.min(0.1, passed / 1000);
 
     if (this.built < 1) this.built = Math.min(1, this.built + dt / M.introSeconds);
 
@@ -185,15 +190,17 @@ export class ModelController {
 
   private settle = (degrees: number) => (Math.abs(degrees) < 0.05 ? 0 : degrees);
 
-  /** On a machine that cannot keep up, fewer pixels are drawn. */
+  /** On a machine that cannot keep up, fewer pixels are drawn, and in the end fewer frames. */
   private adapt(passed: number) {
-    if (passed > 500) return;
+    if (passed > 500 || this.easy) return;
     this.countedFrames += 1;
     if (passed > M.slowFrameMs) this.slowFrames += 1;
     if (this.countedFrames < M.framesJudged) return;
-    if (this.slowFrames > M.framesJudged / 2 && this.quality < M.qualities.length - 1) {
-      this.quality += 1;
-      this.measure();
+    if (this.slowFrames > M.framesJudged / 2) {
+      if (this.quality < M.qualities.length - 1) {
+        this.quality += 1;
+        this.measure();
+      } else this.easy = true;
     }
     this.countedFrames = 0;
     this.slowFrames = 0;
@@ -255,7 +262,7 @@ export class ModelController {
     }
 
     const began = performance.now();
-    const rest = { ...this.rest, turn: this.turn, tilt: this.tilt };
+    const rest = turnedView(this.rest, this.turn, this.tilt);
     if (this.host === 'layer') rest.cy -= this.climbed;
     this.renderer.draw({
       view: viewAt(rest, this.landed, m),

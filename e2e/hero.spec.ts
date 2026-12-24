@@ -30,16 +30,6 @@ test.describe('Phase 4 — Pinned Hero & 3D house', () => {
     expect(scanResults.violations).toEqual([]);
   });
 
-  test('renders the 3D house model with its dimension callouts (Phase 14C replaced the survey plot)', async ({
-    page,
-  }) => {
-    const widget = page.locator('.hero-model-widget');
-    await expect(widget).toBeAttached();
-    await expect(page.locator('.hm-svg').first()).toBeAttached();
-    // Overall width dimension label
-    await expect(page.locator('.hm-dim-label text', { hasText: '14.8 m' })).toBeAttached();
-  });
-
   test('nav bar switches tone when scrolling from hero to about', async ({ page }, testInfo) => {
     // Only test live tone change on non-reduced-motion desktop Chrome
     if (testInfo.project.use?.contextOptions?.reducedMotion === 'reduce') {

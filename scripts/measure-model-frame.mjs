@@ -1,11 +1,9 @@
 import { chromium } from '@playwright/test';
 
 // usage: node scripts/measure-model-frame.mjs [base-url] [cpu-slowdown=4]
-// Cost of one model update (maths and DOM writes) at a CPU slowdown, while the house auto-rotates and
-// while it is dragged (on a phone both are the "turning" mode that drops the hairlines). The widget
-// publishes the mean per second (data-frame-ms) and the slowest frame of that second
-// (data-frame-ms-max; absent in builds before Phase 14E). Prints the median of the per-second means
-// and the largest peak.
+// Cost of one drawn frame of the hero house on the main thread, at a CPU slowdown, while it turns by
+// itself and while it is dragged. The widget publishes the mean of the last quarter of a second
+// (data-frame-ms); this prints the median and the largest of the samples.
 const base = process.argv[2] ?? 'http://localhost:4173';
 const rate = Number(process.argv[3] ?? 4);
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
@@ -25,7 +23,6 @@ for (const [w, h] of [
     const widget = page.locator('.hero-model-widget');
     let box = null;
     if (mode === 'drag') {
-      await page.getByRole('switch', { name: 'Auto-rotate' }).click();
       box = await page.locator('.hero-model-stage').boundingBox();
       await page.mouse.move(
         (box?.x ?? 0) + (box?.width ?? 0) / 2,
@@ -34,7 +31,6 @@ for (const [w, h] of [
       await page.mouse.down();
     }
     const means = [];
-    const peaks = [];
     for (let i = 0; i < 8; i++) {
       if (mode === 'drag') {
         const cx = (box?.x ?? 0) + (box?.width ?? 0) / 2;
@@ -45,15 +41,14 @@ for (const [w, h] of [
           await page.waitForTimeout(25);
         }
       } else await page.waitForTimeout(1100);
-      const d = await widget.evaluate((e) => [e.dataset.frameMs, e.dataset.frameMsMax]);
+      const d = await widget.evaluate((e) => [e.dataset.frameMs]);
       if (d[0] !== undefined && Number(d[0]) > 0) {
         means.push(Number(d[0]));
-        if (d[1] !== undefined) peaks.push(Number(d[1]));
       }
     }
     if (mode === 'drag') await page.mouse.up();
     console.log(
-      `${w}x${h} x${rate} ${mode}: median ${median(means)} ms, peak ${peaks.length ? Math.max(...peaks) : 'n/a'} ms (${means.length} samples)`,
+      `${w}x${h} x${rate} ${mode}: median ${median(means)} ms, largest ${Math.max(...means)} ms (${means.length} samples)`,
     );
     await page.close();
   }

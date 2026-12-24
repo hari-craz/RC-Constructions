@@ -6,5 +6,5 @@ playwright-report
 .lighthouseci
 coverage
 .husky
-src/lib/model3d/house.bsp.json
+src/assets/hero/*.json
 src/assets/site/*.json

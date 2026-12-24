@@ -258,11 +258,14 @@ test.describe('Phase 11 — page rules', () => {
           NodeFilter.SHOW_TEXT,
         );
         let node = walker.nextNode();
-        while (node && !(node.textContent ?? '').trim()) node = walker.nextNode();
+        // The hint of the hero house (a control) stands before the headline
+        while (
+          node &&
+          (!(node.textContent ?? '').trim() || node.parentElement?.closest('.hero-model-widget'))
+        )
+          node = walker.nextNode();
         if (!node || !heading.contains(node)) {
-          // hero plot svg text precedes the h1 in DOM but is aria-hidden art
-          const inArt = node?.parentElement?.closest('svg');
-          if (!inArt) out.push(`${sec.id}: text precedes the headline`);
+          out.push(`${sec.id}: text precedes the headline`);
         }
       });
       return out;
@@ -326,10 +329,10 @@ test.describe('Phase 11 — page rules', () => {
       await open(page, id);
       const bad = await page.evaluate((amber) => {
         const allowed =
-          '.btn, .contact-submit-btn, .error-boundary-reload-btn, .b-dim-stroke, .b-dim-label text, .hm-dim, .hm-dim-label, .hm-dim-label *, .loading-dimension-line, .loading-dimension-line *';
+          '.btn, .contact-submit-btn, .error-boundary-reload-btn, .b-dim-stroke, .b-dim-label text, .loading-dimension-line, .loading-dimension-line *';
         const out: string[] = [];
         document.querySelectorAll<HTMLElement | SVGElement>('body *').forEach((el) => {
-          if (el.matches(allowed) || el.closest('.hm-dim-label, .loading-dimension-line')) return;
+          if (el.matches(allowed) || el.closest('.loading-dimension-line')) return;
           const cs = getComputedStyle(el);
           const hit = [cs.color, cs.backgroundColor, cs.fill, cs.stroke].includes(amber);
           const edge = [cs.borderTopColor, cs.outlineColor].some(

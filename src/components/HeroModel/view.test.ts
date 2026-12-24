@@ -14,6 +14,7 @@ import {
   onScreen,
   pieceAt,
   restingView,
+  turnedView,
   viewAt,
   wrapAngle,
   type Area,
@@ -45,20 +46,24 @@ const plantEdges = HERO.plants.map((plant) => {
   };
 });
 
-const reach = (view: HouseView) => {
-  const seen = points.map((at) => onScreen(view, at));
-  for (const plant of plantEdges) {
-    const foot = onScreen(view, plant.at);
-    const top = onScreen(view, [plant.at[0], plant.at[1] + plant.top, plant.at[2]]);
-    seen.push({ x: foot.x + plant.left * view.scale, y: top.y });
-    seen.push({ x: foot.x + plant.right * view.scale, y: foot.y });
-  }
+const bounds = (seen: { x: number; y: number }[]) => {
   const xs = seen.map((p) => p.x);
   const ys = seen.map((p) => p.y);
-  const least = (v: number[]) => v.reduce((a, b) => Math.min(a, b), Infinity);
-  const most = (v: number[]) => v.reduce((a, b) => Math.max(a, b), -Infinity);
+  const least = (v: number[]) => v.reduce((m, n) => Math.min(m, n), Infinity);
+  const most = (v: number[]) => v.reduce((m, n) => Math.max(m, n), -Infinity);
   return { left: least(xs), right: most(xs), top: least(ys), bottom: most(ys) };
 };
+/** The house and its garden, without the plants. */
+const meshReach = (view: HouseView) => bounds(points.map((at) => onScreen(view, at)));
+const plantReach = (view: HouseView) =>
+  plantEdges.map((plant) => {
+    const foot = onScreen(view, plant.at);
+    const top = onScreen(view, [plant.at[0], plant.at[1] + plant.top, plant.at[2]]);
+    return bounds([
+      { x: foot.x + plant.left * view.scale, y: top.y },
+      { x: foot.x + plant.right * view.scale, y: foot.y },
+    ]);
+  });
 
 describe('the files of the hero house', () => {
   it('belong together: the mesh has the corners and triangles that hero.json describes', () => {
@@ -70,35 +75,68 @@ describe('the files of the hero house', () => {
     }
   });
 
-  it('have a picture for every plant, and one plinth and one garden', () => {
+  it('have a picture for every plant, a plinth that stays, and one garden', () => {
     expect(HERO.plants.length).toBeGreaterThan(5);
     for (const { card } of HERO.plants) expect(HERO.cards[card], card).toBeDefined();
-    for (const kind of ['plinth', 'garden']) {
-      expect(HERO.pieces.filter((p) => p.kind === kind)).toHaveLength(1);
-    }
+    expect(HERO.pieces.filter((p) => p.kind === 'garden')).toHaveLength(1);
+    const plinth = HERO.pieces.filter((p) => p.kind === 'plinth');
+    expect(plinth.length).toBeGreaterThan(0);
+    expect(plinth.every((p) => p.order === null)).toBe(true);
   });
 });
 
 describe('the house at rest', () => {
   // The areas the controller measures at these window sizes
+  // As the page measures it: from the end of the headline's letters to the edge of the screen
+  const beside = (letters: number, screen: number, height: number): Area => {
+    const left = letters + M.headlineGap;
+    return { left, top: 76, width: screen - left, height };
+  };
   const AREAS: Record<string, [Area, number]> = {
-    '1440x900': [{ left: 652, top: 76, width: 788, height: 776 }, M.heroFill],
-    '1024x768': [{ left: 533, top: 76, width: 491, height: 644 }, M.heroFill],
+    '1440x900': [beside(628, 1440, 776), M.heroFill],
+    '1024x768': [beside(509, 1024, 644), M.heroFill],
     '390x844': [{ left: 0, top: 57, width: 390, height: 479 }, M.overlayFill],
     '375x667': [{ left: 0, top: 57, width: 375, height: 306 }, M.overlayFill],
     '768x1024': [{ left: 0, top: 57, width: 768, height: 600 }, M.overlayFill],
     '812x375': [{ left: 449, top: 57, width: 363, height: 318 }, M.overlayFill],
   };
+  // The outermost leaves may pass the edge a little at some turns
+  const LEAVES = 0.09;
   for (const [size, [area, fill]] of Object.entries(AREAS)) {
-    it(`${size}: nothing is cut off at any turn or tilt`, () => {
+    it(`${size}: the house and its garden are never cut off, at any turn or tilt`, () => {
+      const over = area.width * LEAVES;
       for (const tilt of [M.tiltMin, M.restTilt, M.tiltMax]) {
-        for (let turn = -180; turn < 180; turn += 20) {
-          const r = reach(restingView(area, fill, turn, tilt));
+        for (let turn = -180; turn < 180; turn += 10) {
+          const view = turnedView(restingView(area, fill, 0, 0), turn, tilt);
+          const r = meshReach(view);
           const where = `turn ${turn}, tilt ${tilt}`;
           expect(r.left, where).toBeGreaterThanOrEqual(area.left - 2);
           expect(r.right, where).toBeLessThanOrEqual(area.left + area.width + 2);
           expect(r.top, where).toBeGreaterThanOrEqual(area.top - 2);
           expect(r.bottom, where).toBeLessThanOrEqual(area.top + area.height + 2);
+          for (const p of plantReach(view)) {
+            expect(p.left, where).toBeGreaterThanOrEqual(area.left - over);
+            expect(p.right, where).toBeLessThanOrEqual(area.left + area.width + over);
+          }
+        }
+      }
+    });
+  }
+
+  // The letters of the long word, measured in the browser
+  const LETTERS = {
+    '1440x900': { right: 628, top: 577, bottom: 665 },
+    '1024x768': { right: 509, top: 463, bottom: 537 },
+  };
+  for (const [size, word] of Object.entries(LETTERS)) {
+    it(`${size}: no tree crosses the headline as the house turns`, () => {
+      const [area, fill] = AREAS[size] as [Area, number];
+      for (let turn = -180; turn < 180; turn += 5) {
+        for (const p of plantReach(turnedView(restingView(area, fill, 0, 0), turn, M.restTilt))) {
+          // The leaves; the thin trunk below them stands in the middle of the picture
+          const leaves = p.top + (p.bottom - p.top) * 0.72;
+          const crosses = p.left < word.right && leaves > word.top && p.top < word.bottom;
+          expect(crosses, `turn ${turn} ${JSON.stringify(p)}`).toBe(false);
         }
       }
     });

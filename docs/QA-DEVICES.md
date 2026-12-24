@@ -27,7 +27,7 @@ This protocol validates scroll physics, dynamic viewports, and visual stability 
 - [ ] **Address Bar Collapse**:
   - Scroll down: confirm the dynamic toolbar hides smoothly without jumpy recalculation.
 - [ ] **SVG Line Drawing Performance**:
-  - Reload page at top: verify the 3D house fades in and turns smoothly without dropped frames (it redraws about 30 times a second while auto-rotating).
+  - Reload page at top: verify the hero house arrives and turns smoothly without dropped frames (it is put together piece by piece, then turns).
 - [ ] **No Horizontal Overflow**:
   - Attempt horizontal dragging anywhere across the page. Confirm `overflow-x: clip` prevents any sideways panning.
 
@@ -150,7 +150,7 @@ This protocol validates scroll physics, dynamic viewports, and visual stability 
 
 ## Phase 14C additions
 
-- **The 3D house.** On a laptop: it turns by itself, pauses under the pointer and resumes about three seconds after you leave; drag turns and tilts it, Shift + drag rolls it, the buttons and keys (arrows, Q, E, 0, Space) work. On a phone: horizontal drag turns it, a vertical swipe on it scrolls the page, a two-finger twist rolls it, and every button is easy to hit.
+- **The hero house.** It turns by itself all the time and has no buttons. Drag it (sideways with a finger; a vertical swipe scrolls the page) and let go: it carries on from there. With the keyboard, arrows turn and tilt it and space pauses it. Scroll on: it lands on the plot and comes apart, roof first; scroll back and it is put together again.
 - **Hand-off.** Scroll slowly out of the hero: the house settles to a straight-on elevation, fades, then the window arrives; scroll back and it returns to the pose it had.
 - **Reduced motion.** The house does not turn by itself and buttons snap with no easing.
 
@@ -172,11 +172,10 @@ Checked by hand or script in Chromium at 360x640, 390x844, 412x915 (Pixel 7), 76
 | Check                                                                                                     | Result                                                                                         |
 | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | No sideways scroll at 360, 390, 768 and 1440 px, every section                                            | Pass (`e2e/phase-14d.spec.ts`, `e2e/phase-15a.spec.ts`)                                        |
-| Phone control strip: Turn, Tilt, Reset, Auto-rotate, More; 44 px targets; no wrapping at 360 px           | Pass (`e2e/phase-15a.spec.ts`)                                                                 |
 | Text legible over the building at every scroll position (390 and 768)                                     | Pass (pixel sampling, `e2e/phase-14d.spec.ts`)                                                 |
 | Detail under text cleared by region; none cleared at 1440 px                                              | Pass (`e2e/phase-15a.spec.ts`); frames in `docs/review/phase-15a/after/`                       |
 | No JavaScript: static house, then the finished building, desktop and phone width                          | Pass (`e2e/phase-15a.spec.ts`)                                                                 |
-| Reduced motion: no morph, no auto-rotate, snap on buttons                                                 | Pass (`chromium-reduced-motion` project)                                                       |
+| Reduced motion: no morph, no auto-rotate, snap on keys                                                    | Pass (`chromium-reduced-motion` project)                                                       |
 | Keyboard only: tab through the hero controls, the header and the form                                     | Pass (existing specs); focus rings are 2 px ink                                                |
 | Form with a mocked endpoint, the spam trap, the "sending is switched off" sentence only without a form ID | Pass (`e2e/contact.spec.ts`, `src/sections/Contact/Contact.test.tsx`, a no-ID container build) |
 | Two-finger twist rolls the house                                                                          | **Needs real device** (Playwright cannot make a two-finger gesture)                            |

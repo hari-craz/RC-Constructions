@@ -48,16 +48,19 @@ export const MOTION = {
     restTurn: -35,
     restTilt: 14,
     tiltMin: 4,
-    tiltMax: 42,
+    tiltMax: 28,
     restInvDistance: 1 / 60,
     /** The front of the garden looks this much wider than it is; the metres of height kept free for the house. */
     perspectiveRoom: 1.04,
-    heightRoom: 17,
+    heightRoom: 19,
+    /** Metres the house is raised when seen from straight above, and lowered when seen level (measured on the model). */
+    raiseSteep: 2.9,
+    lowerLevel: 0.42,
     /** The share of the width the garden takes: beside the headline, and above it below 1024 px. */
     heroFill: 1,
     /** Pixels kept free between the headline and the garden on desktop. */
-    headlineGap: 24,
-    overlayFill: 1.06,
+    headlineGap: 28,
+    overlayFill: 1,
     /** Below 1024 px the house stands above the text if this share of the screen is free there, else beside it. */
     overlayRoom: 0.3,
     /** Seconds the house takes to be put together on first load. */
@@ -76,6 +79,8 @@ export const MOTION = {
     qualities: [1, 0.72, 0.5],
     framesJudged: 40,
     slowFrameMs: 34,
+    /** Still too slow at the smallest size: it turns by itself at this many frames a second, so the page stays quick. */
+    easyFps: 12,
     statsMs: 250,
   },
   /*

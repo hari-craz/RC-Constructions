@@ -110,3 +110,9 @@ What changed:
 4. **No per-frame custom property on the root element.** `--page-progress` and the morph's properties were inherited by every element, so each scroll frame restyled the page: 3450 ms of style work over one scroll through the page, 111 ms after moving them to the elements that use them.
 
 Scrolling through the build on the production build: desktop 60 frames a second in both directions (95th percentile 17 ms); a phone at a 4x CPU slowdown 17 ms median and 33 ms at the 95th percentile. The long tasks that remain at the hero hand-over belong to the 3D house. `pnpm size`: 150.44 kB brotlied against 180 kB; the pictures are not part of it.
+
+## The realistic hero house
+
+Production build, mobile defaults, median of five: performance 97, LCP 2.26 s, TBT 132 ms, CLS 0, all other categories 100. The house is requested after the first paint and idle, so the largest element is still the headline. Its files are 0.6 to 0.8 MB (mesh 0.19 MB, baked light 0.21 MB or 0.37 MB on large and dense desktop screens, plants 0.18 MB); they are pictures and data, not part of the JavaScript budget.
+
+A machine that cannot keep up draws fewer pixels (`MOTION.model3d.qualities`) and, if that is not enough, turns the house at `easyFps`, so the page stays quick. A drag and the scroll are always followed at full speed.

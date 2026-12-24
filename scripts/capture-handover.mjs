@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // usage: node scripts/capture-handover.mjs <out-dir> [base-url]
-// The handover screenshots (JPEG): every section and every building stage at 1440x900 and 390x844,
-// and six angles of the house. Taken from the production build (vite preview) by default.
+// The handover screenshots (JPEG): every section and every building stage at 1440x900 and 390x844.
+// (The house from other angles: capture-hero-model.mjs.) Taken from the production build (vite preview) by default.
 const out = process.argv[2] ?? 'docs/handover/screens';
 const base = process.argv[3] ?? process.env.BASE_URL ?? 'http://localhost:4173';
 fs.mkdirSync(out, { recursive: true });
@@ -34,15 +34,6 @@ const STAGES = [
   ['stage-5-fit-out', 'step', 6],
   ['stage-6-completion-lit-windows', 'section', 'completion', 0.45],
 ];
-const ANGLES = [
-  ['front', 16, 0, 0],
-  ['three-quarter-left', 16, -35, 0],
-  ['side', 16, 90, 0],
-  ['back', 16, 180, 0],
-  ['from-above', 60, 25, 0],
-  ['rolled', 30, -25, 25],
-];
-
 const browser = await chromium.launch();
 for (const size of SIZES) {
   const context = await browser.newContext({
@@ -122,24 +113,6 @@ for (const size of SIZES) {
     fullPage: true,
   });
   await noJs.close();
-
-  // The house from six angles (the page held still by ?hm-test)
-  const ctx2 = await browser.newContext({ viewport: { width: size.width, height: size.height } });
-  const p2 = await ctx2.newPage();
-  await p2.goto(`${base}/?hm-test`);
-  await p2.waitForFunction(() => window.__hm !== undefined, null, { timeout: 20000 });
-  await p2.waitForTimeout(600);
-  // The test page holds the house still on a dark ground; show it on the hero's concrete
-  await p2.addStyleTag({ content: 'html, body { background: var(--color-concrete) !important; }' });
-  for (const [name, rx, ry, rz] of ANGLES) {
-    await p2.evaluate(([a, b, c]) => window.__hm.setPose(a, b, c), [rx, ry, rz]);
-    await p2.screenshot({
-      path: path.join(out, `house-${name}-${size.name}.jpg`),
-      type: 'jpeg',
-      quality: 82,
-    });
-  }
-  await ctx2.close();
 }
 await browser.close();
 console.log('captured', out);

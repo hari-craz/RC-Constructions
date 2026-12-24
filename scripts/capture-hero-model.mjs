@@ -1,10 +1,12 @@
+/* global document, window */
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
 // usage: node scripts/capture-hero-model.mjs <out-dir>
-// The hero house at four widths at rest, and at six angles on desktop and phone.
-const out = process.argv[2] ?? 'docs/review/phase-14c/after';
+// The hero house at four sizes: being put together, at rest, from six angles (desktop and phone),
+// and coming apart with the scroll.
+const out = process.argv[2] ?? 'docs/review/hero-house';
 const base = process.env.BASE_URL || 'http://localhost:4173';
 fs.mkdirSync(out, { recursive: true });
 
@@ -14,62 +16,51 @@ const SIZES = [
   [768, 1024],
   [390, 844],
 ];
-// Each pose is a list of button names to press from the rest angle
-const POSES = {
-  '1-rest': [],
-  '2-front': ['Turn right', 'Turn right'],
-  '3-right-side': ['Turn right', 'Turn right', 'Turn right', 'Turn right'],
-  '4-back': [
-    'Turn right',
-    'Turn right',
-    'Turn right',
-    'Turn right',
-    'Turn right',
-    'Turn right',
-    'Turn right',
-    'Turn right',
-  ],
-  '5-from-above': ['Tilt up', 'Tilt up', 'Tilt up', 'Tilt up'],
-  '6-below-and-rolled': [
-    'Tilt down',
-    'Tilt down',
-    'Tilt down',
-    'Tilt down',
-    'Roll left',
-    'Roll left',
-  ],
+// Arrow keys pressed from the rest angle, 15 degrees a press (7.5 for the tilt)
+const ANGLES = {
+  front: { ArrowRight: 2 },
+  side: { ArrowLeft: 4 },
+  back: { ArrowRight: 14 },
+  above: { ArrowDown: 4 },
 };
+const MORPH = [0.2, 0.45, 0.6, 0.7, 0.85, 1];
 
 const browser = await chromium.launch();
 for (const [w, h] of SIZES) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
+  const shot = (name) => page.screenshot({ path: path.join(out, `${w}x${h}-${name}.png`) });
+  const built = (share) =>
+    page.waitForFunction(
+      (v) => Number(document.querySelector('.hero-model-widget')?.dataset.built) >= v,
+      share,
+    );
   await page.goto(`${base}/`);
-  await page.locator('.hero-model-widget').waitFor();
-  // The intro: the house is raised in stages
-  await page.waitForTimeout(500);
-  if (w === 1440 || w === 390)
-    await page.screenshot({ path: path.join(out, `${w}x${h}-intro-1.png`) });
-  await page.waitForTimeout(900);
-  if (w === 1440 || w === 390)
-    await page.screenshot({ path: path.join(out, `${w}x${h}-intro-2.png`) });
-  await page.waitForTimeout(1000);
-  if (w === 1440 || w === 390)
-    await page.screenshot({ path: path.join(out, `${w}x${h}-intro-3.png`) });
-  await page.waitForTimeout(2600);
-  await page.screenshot({ path: path.join(out, `${w}x${h}-01-hero.png`) });
+  for (const share of [0.3, 0.6, 1]) {
+    await built(share);
+    await shot(`intro-${share}`);
+  }
+  const stage = page.locator('.hero-model-stage');
+  await stage.focus();
+  await page.keyboard.press(' ');
   if (w === 1440 || w === 390) {
-    const toggle = page.getByRole('switch', { name: 'Auto-rotate' });
-    if ((await toggle.getAttribute('aria-checked')) === 'true') await toggle.click();
-    for (const [name, presses] of Object.entries(POSES)) {
-      await page.getByRole('button', { name: 'Reset view' }).click();
-      await page.waitForTimeout(350);
-      for (const label of presses) {
-        await page.getByRole('button', { name: label }).click();
-        await page.waitForTimeout(40);
+    for (const [name, keys] of Object.entries(ANGLES)) {
+      const back = { ArrowRight: 'ArrowLeft', ArrowLeft: 'ArrowRight', ArrowDown: 'ArrowUp' };
+      for (const [key, times] of Object.entries(keys)) {
+        for (let i = 0; i < times; i++) await page.keyboard.press(key);
+        await page.waitForTimeout(1400);
+        await shot(name);
+        for (let i = 0; i < times; i++) await page.keyboard.press(back[key]);
       }
-      await page.waitForTimeout(500);
-      await page.screenshot({ path: path.join(out, `${w}x${h}-model-${name}.png`) });
+      await page.waitForTimeout(1400);
     }
+  }
+  for (const m of MORPH) {
+    await page.evaluate((v) => {
+      const hero = document.getElementById('hero')?.offsetHeight ?? 0;
+      window.scrollTo(0, hero - window.innerHeight + v * window.innerHeight);
+    }, m);
+    await page.waitForTimeout(1400);
+    await shot(`scroll-${m}`);
   }
   await page.close();
 }

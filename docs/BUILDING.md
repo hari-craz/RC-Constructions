@@ -130,13 +130,13 @@ State is published on the window for tests and styles: `data-stage` (the stage i
 
 `m` runs 0 to 1 while the About sheet arrives over the hero (`src/lib/morph.ts`; it is a pure function of the scroll position, so it reverses exactly and an anchor jump lands in the right state). It is published as `data-morph-progress` on `<html>`; `--morph-backdrop` and `--morph-hero-text` are set on the backdrop and the hero text themselves (`followMorph`), because a value on the root restyles the whole page on every frame. All shares below are `MOTION.morph`.
 
-1. 0 to `frontEnd`: auto-rotate has stopped and the house eases to its front elevation (all angles 0, orthographic).
-2. `landStart` to `landEnd`: it scales and moves (`landing()` in `src/lib/model3d/render.ts`) until its ground line and width equal the building's ground line and footprint on screen (`src/lib/siteTarget.ts`, the same maths as `Building.tsx` and the site camera at its first frame). Its palette steps one tone darker and its ink turns to steel (`recolourStart` to `recolourEnd`, `--hm-mix`).
-3. `windowStart` to `windowEnd`: desktop, the site window slides in from the right; below 1024 px the drawing appears behind the text. On desktop the house moves from the hero to a fixed layer above the window (`.stage-house`, one DOM move of its scene group) when the morph begins, so it can land over the window.
-4. `dissolveStart` to `dissolveEnd`: top first, class by class (roofs, upper storey, ground storey, porch; `MOTION.model3d.dissolveWindows`), each by opacity and a small downward settle (`dissolveSettleMetres`). The plinth stays.
-5. The foundation begins when the dissolve is complete (`foundationRange` starts at the About sheet's top). The plinth fades over `plinthFadeViewport` of scroll as the pit is dug where it stood, and the layer is then hidden.
+1. 0 to `frontEnd`: the house stops turning by itself and turns its front to the viewer, from wherever the visitor left it.
+2. `landStart` to `landEnd`: it moves until it stands on the building's ground line, in the middle of its footprint (`landedView` in `src/components/HeroModel/view.ts`; the target comes from `src/lib/siteTarget.ts`), seen from the very camera of the site pictures (`MOTION.building.siteCamera`), so its perspective matches the plot. Its garden fades on the way (`gardenFadeStart` to `gardenFadeEnd`). It is a little narrower than the building (`landWidth`), so its side stays inside the window.
+3. `windowStart` to `windowEnd`: desktop, the site window slides in from the right; below 1024 px the picture appears behind the text. On desktop the canvas moves from the hero to a fixed layer above the window (`.stage-house`) when the morph begins; its size and place on screen do not change.
+4. `dissolveStart` to `dissolveEnd`: the house comes apart piece by piece, top first (roof, upper storey, ground storey, porch). Each piece lifts off, moves outwards and fades, in the order baked into `hero.json` (`pieceAt`, `MOTION.model3d.piece*`). The plinth and the steps stay.
+5. The foundation begins when the last piece has gone (`foundationRange` starts at the About sheet's top). The plinth fades over `plinthFadeViewport` of scroll as the pit is dug where it stood, and the canvas is then hidden.
 
-Controls fade first (`controlsFadeEnd`) and the widget is `inert` once the hero is behind, so the house can no longer be handled. Reduced motion: no morph; `m` is 0 while the hero is in view and 1 once it has left, and the house is swapped for the building with no animation. No JavaScript: the static house stays in the hero and the finished building follows it as a picture (section 3b).
+The hint fades first (`controlsFadeEnd`) and the widget is `inert` once the hero is behind, so the house can no longer be handled. Reduced motion: no morph; `m` is 0 while the hero is in view and 1 once it has left, and the house is swapped for the building with no animation. No JavaScript: a still picture of the house stays in the hero and the finished building follows it as a picture (section 3b).
 
 ## 1b. The full-bleed background below 1024 px (Phase 14D)
 
@@ -150,9 +150,8 @@ Controls fade first (`controlsFadeEnd`) and the widget is `inert` once the hero 
 ## 3b. Release candidate changes (Phase 15A)
 
 - **Text over the building (below 1024 px).** The whole picture stays behind the text and nothing in it depends on where the text is. An earlier version hid parts lying under a line of text, which made them blink on and off while scrolling; do not bring it back. `e2e/phase-15a.spec.ts` fails if the picture changes while text scrolls over a finished building.
-- **Phone house tone.** The house is drawn at the full tones of the window palette until the dissolve starts. `--hm-dim` (0 to 1, written by `ModelController.applyMix` from the morph) takes every fill and stroke to its muted tone during the dissolve (`MOTION.morph.dissolveStart` to `dimEnd`). It is 0 in the hero, so the hero is unchanged, and it goes back exactly on reverse scroll.
-- **Phone control strip.** Up to 640 px: Turn, Tilt, Reset, Auto-rotate and More (`HeroModel.tsx`). More opens Turn left, Tilt down, Roll left and Roll right. Roll is also a two-finger twist. Wider screens keep all eight controls.
-- **No JavaScript.** The static house is inlined from `index.html` at build time. The finished building is the last picture of the `wide` set in a `<noscript>` block, styled by `StaticBuilding.css`; a unit test fails if its file name or size no longer match `scene.json`.
+- **Phone house tone.** The house keeps its full tone until it starts to come apart. `dimAt` (0 to 1, a function of the morph) then darkens it in the shader until no pixel is brighter than the dimmed site picture (`MOTION.morph.dissolveStart` to `dimEnd`), so text can be read over it. It goes back exactly on reverse scroll.
+- **No JavaScript.** `index.html` shows a still picture of the house (`src/assets/hero/still.webp`) in a `<noscript>` block. The finished building is the last picture of the `wide` set in a `<noscript>` block, styled by `StaticBuilding.css`; a unit test fails if its file name or size no longer match `scene.json`.
 
 ## 4. Motion architecture
 
@@ -166,49 +165,22 @@ Controls fade first (`controlsFadeEnd`) and the widget is `inert` once the hero 
 
 Assertions changed in Phase 14 because they asserted behaviour the brief replaced: the old "each stage complete at its anchor" (now: complete where its part ends), the grey preview slot, "first project active by default", the "Drawing to come" label (now "Site photo to come"), and the reduced-motion "finished building at `#foundation`" (now: the stage of the section in view).
 
-## 6. How the house is drawn, and how to edit it safely (Phase 14E)
+## 6. The hero house: how it is made, and how to change it
 
-The house is correct at every angle because its draw order is not computed per frame from depths but
-read from a binary space partition (BSP) built once from the source geometry.
+The hero shows the two-storey house of the earlier drawing as a realistic model, in the same light and materials as the building. It is modelled and lit in Blender beforehand and drawn live in the browser, so it can be turned and taken apart.
 
-- **Source** (`src/lib/model3d/house.ts`, `buildHouseSource()`): metres, front is +z. Faces have a role.
-  `solid` faces belong to a convex solid and are wound outward; a `board` is a free-standing thin face
-  (the fascia boards); `detail` faces (decals: window frames, glass, doors, trim; hairlines: siding,
-  shingles, mullions) lie on a solid face of their own solid and carry its facing. Each solid has a build
-  window (the intro) and a dissolve class (the morph). The source is not shipped.
-- **Build** (`pnpm model:bsp`, `scripts/build-model-bsp.mjs`, builder in `src/lib/model3d/bsp.ts`, Node
-  built-ins only; Node strips the types): writes `src/lib/model3d/house.bsp.json` (about 40 kB, compact
-  numbers, loaded by `houseModel.ts` with no work at load). `pnpm test` fails if the file differs from a
-  fresh build, so the two never drift. Steps: (1) trim: the part of a solid's face that lies inside
-  another solid is cut away (the porch roof ends at the bay and wall, the cross gable meets the main roof
-  along the valley); an interface between two solids is dropped unless the other solid is taken down
-  first (so the plinth keeps its top); (2) attach: every decal and hairline is attached to the face it
-  lies on and clipped to each piece of it, so it is always drawn with its face; (3) partition: pieces are
-  split by the planes of other pieces (a handful of splits: the splitter is chosen among the largest
-  pieces to cut the fewest others).
-- **Draw** (`render.ts`, `buildFrame`): walk the tree from the eye (far side first); a node's pieces are
-  drawn only if they face the eye (back-face culling is the side of the plane the eye is on), each
-  followed at once by its detail. Pieces cut by the partition have a seam, not an edge: they are a fill
-  whose stroke is its own colour (no anti-aliasing crack) plus a stroke-only path of their real edges.
-  Paths are joined into runs: a path joins an earlier run of its class only if its bounding box cannot
-  overlap anything painted since. Coordinates are whole quarter pixels (`quantum`), because integers are
-  far cheaper to format and parse; the face group is scaled by 0.25 and the face CSS strokes are four
-  times their pixel width. The eye is never nearer than 1.5 bounding radii.
-- **Orientation** (`orientation.ts`): a unit quaternion. Drag, buttons, keys and auto-rotate apply small
-  rotations about the world vertical (turn), the screen's horizontal axis (tilt, stopping where the
-  elevation reaches the limit, in steps of at most 4 degrees so it cannot cross the pole) and the view
-  axis (roll). The matrix is made once per frame. Reset and the morph's ease to the front elevation are
-  spherical interpolations. A fling is capped at `MOTION.model3d.inertiaMaxSpeed`.
-- **Fit**: the bounding sphere fills at most `MOTION.model3d.heroFill` (desktop) or `overlayFill`
-  (below 1024 px) of its container, so the house never clips at any rotation.
-- **Editing safely**: keep every face flat, convex and wound outward (the unit tests check it); put each
-  decal exactly on a face of its own solid (the builder stops with an error if one lies on none); make a
-  solid convex; use `board` only for free-standing thin faces; then run `pnpm model:bsp`, `pnpm test` and
-  `pnpm exec playwright test e2e/phase-14e.spec.ts`.
-- **Proof**: `src/lib/model3d/reference.ts` is a z-buffer renderer used only by tests.
-  `reference.test.ts` compares the real renderer's order with it over the whole turntable grid (y every 15
-  degrees, x from -80 to 80 in 20, z from -45 to 45 in 15) and 50 random orientations;
-  `e2e/phase-14e.spec.ts` does the same on the real SVG (`?hm-test` draws each piece in its own flat
-  colour with no edges, detail or anti-aliasing, and exposes `window.__hm`) at 390x844 and 1440x900.
-  Pass: fewer than 0.3 percent of the model's pixels differ, ignoring a 1 px band round face edges.
-  `e2e/phase-14e-behaviour.spec.ts` checks no clipping, no flips and the tilt limit.
+- **Model** (`scripts/site-render/house.py`): the house as 115 pieces (roof slopes, gables, walls with their windows, floors, garage doors, porch, plinth, steps). Each piece is closed, with its faces outwards, and belongs to a stage: `ROOF, UPPER, LOWER, PORCH` come off in that order, `PLINTH` stays, `GARDEN` fades early.
+- **Light** (`scripts/site-render/hero.py`): adds the round garden and its plants, then bakes sun, sky and shadow into one picture. Faces that are only seen once the house comes apart are lit with the pieces laid out separately, and what the house hides of its plinth is lit as if it were bare. Plants are upright pictures that always face the viewer. It also renders the still picture.
+- **Files** (`scripts/site-render/pack_hero.py`, into `src/assets/hero/`; never edit them by hand): `house.bin` (corners and triangles), `hero.json` (pieces, order, plants), `light-large.webp` (large or dense desktop screens) or `light-small.webp`, `plants.webp`, `still.webp`.
+- **Drawing** (`src/components/HeroModel/`): `renderer.ts` is a small WebGL 2 renderer with no library; only glass is lit live, because what it mirrors changes. `view.ts` holds all the maths as pure functions. `controller.ts` runs the one frame loop, which stops when nothing moves, and draws fewer pixels on a machine that cannot keep up (`MOTION.model3d.qualities`). Without WebGL 2, `still.webp` is shown.
+- **Behaviour**: it always turns (`autoSeconds`). A drag takes over; when it is let go, the speed of the hand runs over into the steady turn, from where it was left. There are no buttons. Keys: arrows turn and tilt, space pauses (WCAG 2.2.2). The tilt stays between `tiltMin` and `tiltMax`, because the garden has no underside.
+
+To change it:
+
+```bash
+blender -b --factory-startup --python scripts/site-render/hero.py -- --out <plants> --samples 96 --skip bake
+blender -b --factory-startup --python scripts/site-render/hero.py -- --out <bake> --size 3072 --samples 80 --skip plants,still
+python scripts/site-render/pack_hero.py --bake <bake> --plants <plants>
+```
+
+Then run `pnpm test` (`view.test.ts` projects every corner of the real model at every turn and tilt: nothing is cut off, no tree crosses the headline, it lands exactly, pieces go top first) and `pnpm exec playwright test e2e/hero-house.spec.ts e2e/phase-14d.spec.ts` (turning, dragging, coming apart and back to the same pixels, contrast of the text over it, reduced motion, no WebGL).

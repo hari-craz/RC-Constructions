@@ -91,12 +91,12 @@ The following combinations fail WCAG contrast and are **strictly banned**:
 
 ## 5. Hero Section Specification (Creative Direction & Architecture)
 
-The hero opens with the building itself: a small **interactive 3D house** drawn on bare concrete that turns slowly by itself and can be turned by the visitor (Phase 14C replaced the earlier survey plot; see section 12).
+The hero opens with the building itself: a small **realistic house** on bare concrete that turns slowly by itself and can be turned by the visitor (see section 12).
 
 ### Visual Foundations
 
 - **Surface**: Pure flat concrete (`--color-concrete`, `#C4C4BC`). Strictly zero gradients, zero drop shadows, zero noisy canvas overlays, zero glassmorphism blurs.
-- **The Drawing (3D house)**: an original two-storey house (main block with a two-door garage, a bay under a cross gable, a stone-based front porch with steps, a set-back wing, gable roofs, chimney) as plain data in `src/lib/model3d/`, projected by our own maths into one inline SVG. Limewash walls, concrete roofs, formwork-dark windows and doors, ink edges in the three-weight system. Dimension lines (overall width and height) and their labels follow the model in **amber exclusively** (`--color-work-lamp-amber`), with the labels on formwork-dark tags for contrast.
+- **The hero house**: an original two-storey house (two-door garage, a bay under a cross gable, a stone-based porch with steps, a set-back wing, gable roofs, chimney) on a round garden, modelled and lit in the same way as the building, and turning. See section 12.
 
 ### Typography & Hierarchy
 
@@ -109,18 +109,17 @@ The hero opens with the building itself: a small **interactive 3D house** drawn 
 
 - **Desktop (1440×900)**:
   - Dual-zone composition: Text column anchored to bottom-left with `--page-gutter` padding.
-  - The 3D house and its controls occupy the right 56% of the hero, above and beside the headline block; zero overlap with the text.
+  - The house stands to the right of the headline, clear of its letters.
 - **Tablet (768×1024)**:
-  - The house sits above the headline, full width, with the controls beneath it.
+  - The house sits above the headline, full width.
 - **Mobile (390×844)**:
-  - The house fills the width of the upper area; its control cluster (two rows of four, 44 px targets) sits beneath it; headline, tagline and button anchor to the lower part.
-  - Dimension labels are drawn 1.8 times larger below 768 px so they stay readable.
+  - The house fills the width of the upper area; headline, tagline and button anchor to the lower part.
 
 ### Motion Timeline
 
-1. **Load**: the headline reveals via a masked line clip (CSS, `MOTION.hero.headline*`). The 3D house is a lazy chunk requested after first paint and an idle moment; it fades in (opacity only) once ready.
-2. **Scroll hand-off**: see `docs/BUILDING.md` and section 12 (the house eases to its front elevation, then fades while the window arrives).
-3. **Accessibility**: with `prefers-reduced-motion: reduce` there is no auto-rotate, inertia or easing; the house stays at its rest angle and the buttons and keys snap.
+1. **Load**: the headline reveals via a masked line clip (CSS, `MOTION.hero.headline*`). The house is a lazy chunk requested after first paint and an idle moment; it is put together piece by piece once ready.
+2. **Scroll hand-off**: see `docs/BUILDING.md` and section 12 (the house is set down on the plot and comes apart, roof first).
+3. **Accessibility**: with `prefers-reduced-motion: reduce` the house stands still and whole at its rest angle; a drag and the keys turn it without easing.
 
 ### Banned List Audit & Revision Record
 
@@ -220,24 +219,19 @@ The custom cursor evokes a surveyor's optical level crosshair. It is engineered 
 - The foundation is framed by a lifted camera (`MOTION.building.siteCamera*`), not left low in an empty window.
 - The founder portrait falls back to the quiet placeholder if the file fails to load; `src/content/portrait.test.ts` requires real files of the right type before the flag can be switched on.
 
-## 12. Phase 14C — Interactive 3D house in the hero
+## 12. The hero house
 
-- **Model**: `src/lib/model3d/` holds plain data (about 700 vertices: solids with flat window, door and garage-panel decals and hairline siding, shingle and mullion lines), rotation and projection maths (turn about y, then tilt about x, then roll about z; a mild perspective), back-face culling and a painter's sort by solid. No 3D library. One inline SVG; faces of one kind that are neighbours in paint order share a path to keep DOM work small.
-- **Auto-rotate**: one turn in 20 s about y with an 8 degree bob on x, redrawn at most 30 times a second. It pauses on hover (mouse), when the model has keyboard focus, while dragging, while the hero is off-screen or the tab is hidden, and resumes after 3 s without input.
-- **Controls**: drag turns (y) and tilts (x, clamped to 80 degrees) with inertia; Shift + drag or a two-finger twist rolls (z). On touch `touch-action: pan-y` keeps vertical swipes scrolling the page. Always-visible buttons (Turn left, Turn right, Tilt up, Tilt down, Roll left, Roll right, Reset view, Auto-rotate) rotate 15 degrees with a short ease. The model is focusable (arrows, Q and E, 0 or Home, Space). Focus rings are 2 px ink with a 2 px offset. An x, y, z axis gizmo rotates with the model; one hint line ("Drag to turn the house") is removed after 6 s or the first interaction. Nothing is announced by a live region.
-- **Hand-off**: replaced by the Phase 14D morph (section 13).
-- **Fallbacks**: reduced motion as above; no-JS shows the house at its rest angle, inlined into `index.html` at build time (`%HERO_MODEL_SVG%`).
-- **Tokens**: `MOTION.model3d` in `src/lib/motion.ts`.
+- **Look**: the same late sun, stone, siding and planting as the site picture, on the flat concrete of the hero. It stands on a round garden with a thin kerb, like a model on a table. No frame, no shadow on the page, no labels: the dimension lines belong to the building.
+- **It always turns**, about 26 seconds a turn. A visitor can take hold of it and turn or tilt it; let go, it carries on from there. There are no buttons. One hint line ("Drag to turn the house") goes after six seconds or the first interaction. It can be focused (arrows turn and tilt, space pauses), with a 2 px ink focus ring, 2 px offset. On touch, sideways drags turn it and vertical swipes scroll the page.
+- **First load**: it is put together piece by piece in under three seconds.
+- **Scrolling on**: it turns its front, is set down on the empty plot and comes apart piece by piece, roof first; then the building starts there. Scrolling back puts it together again (`docs/BUILDING.md` section 3).
+- **Place**: beside the headline from 1024 px, never under the letters; above the text on phones and tablets, beside it on low, wide screens.
+- **Fallbacks**: reduced motion shows it standing still and whole (a drag still turns it) and swaps it for the building without animation; no WebGL or no JavaScript shows a still picture.
+- **Tokens**: `MOTION.model3d` and `MOTION.morph`.
 
-## 13. Phase 14D: a detailed house, the morph, and the full-bleed background
+## 13. Phase 14D: the full-bleed background
 
-- **Detail** (an original model in our drawing system, not a trace of any reference): about 1,000 vertices and 470 faces in 21 solids. Massing: a two-storey main block with an integrated two-door garage, a projecting upper bay under a front cross gable, a set-back wing with an end gable, a lower porch with its own gable, roof overhangs with fascia boards, a chimney with cap. Openings: framed windows with sills, head trim and mullions (single, paired and triple groups), an entry with sidelights and a transom, two garage doors of five panels with a row of small lights. Surfaces (hairlines on, and clipped to, their faces): lap courses, vertical boards on the wing, shingle rows with staggered butt joints in the gables, battens, stone courses on the plinth, corner boards. Porch and ground: stone-based tapered posts, a beam, three steps, a driveway slab with control joints, a walkway and the plot outline. Fills are flat in at most three tones of one palette by facing direction (lit, side, shaded); no gradients, shadows, translucency or textures.
-- **Level of detail**: on phones (below 768 px) surface hairlines are dropped while the house is dragged or turning, and return 120 ms after it stops (`lodRestoreMs`); a hairline pattern whose lines would be closer than 1.5 px on screen (foreshortened by the angle it is seen at) is left out whatever the device.
-- **Cost**: one update (maths and DOM writes) is about 0.6 to 1 ms unthrottled and about 3.5 to 4 ms at a 4x CPU slowdown (`docs/PERFORMANCE.md`). Drawing units are viewport pixels; strokes are in CSS pixels with no `vector-effect`.
-- **Intro, controls, auto-rotate**: as Phase 14C, plus the first-load build in stages (`introSeconds`).
-- **Morph**: the house lands on the building's footprint and dissolves top first; the foundation then begins where it stood. See `docs/BUILDING.md` section 3 ("Hero to building morph"). Tokens: `MOTION.morph` and `MOTION.model3d` (`dissolveWindows`, `dissolveSettleMetres`, `minLinePx`, `lodRestoreMs`).
-- **Below 1024 px**: the house, then the building, fills the screen behind the text (`docs/BUILDING.md` section 1b). The hero text fades first; sheets are transparent and light-on-dark; Work delivered is on plates; everything else is read straight over the dimmed picture.
-- **Palette**: the house is limewash and concrete on the hero (ink edges); on the window it steps one tone darker with steel edges (`--hm-mix`); below 1024 px its dark end is a muted tone close to the dimmed picture. Amber only on the dimension lines and labels (desktop).
+- **Below 1024 px**: the house, then the building, fills the screen behind the text (`docs/BUILDING.md` section 1b). The hero text fades first; sheets are transparent and light-on-dark; Work delivered is on plates; everything else is read straight over the dimmed picture. The house is darkened as it comes apart, so it never lies bright behind text.
 
 ## 14. The realistic building
 

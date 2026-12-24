@@ -64,6 +64,16 @@ export function restingView(area: Area, fill: number, turn: number, tilt: number
   };
 }
 
+/**
+ * The resting house as the visitor has turned it. Seen from higher up, the garden reaches further
+ * down the screen than the back of it reaches up, so the house is moved to stay in the middle.
+ */
+export function turnedView(rest: HouseView, turn: number, tilt: number): HouseView {
+  const a = (tilt * Math.PI) / 180;
+  const raised = M.raiseSteep * Math.sin(a) - M.lowerLevel * Math.cos(a);
+  return { ...rest, turn, tilt, cy: rest.cy - raised * rest.scale };
+}
+
 /** The house where the building will stand, seen from the camera of the site pictures. */
 export function landedView(target: SiteTarget, data: HeroData = HERO): HouseView {
   const { footprint, centre } = data;

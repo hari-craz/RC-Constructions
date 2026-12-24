@@ -98,9 +98,3 @@ export function startMorph(reducedMotion: boolean): () => void {
     }
   };
 }
-
-/** Shares of the morph (0 to 1) at which a window of it begins and ends, eased in and out. */
-export function morphRamp(m: number, from: number, to: number): number {
-  const t = ramp(m, from, to);
-  return t * t * (3 - 2 * t);
-}

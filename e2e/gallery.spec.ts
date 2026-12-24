@@ -34,6 +34,8 @@ test.describe('Gallery', () => {
     const fetched: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
+      // The hero house is above the fold: its own pictures may come before the first input
+      if (/\/(light-(small|large)|plants|still)-[^/]*\.webp$/.test(pathname)) return;
       if (/^\/projects\/|\/Building-|\.webp$/.test(pathname)) fetched.push(pathname);
     });
     await page.goto('/');
