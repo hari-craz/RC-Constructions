@@ -60,6 +60,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           sbom: true
           provenance: mode=max
+          # Built anew each time, so it holds the latest security fixes
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

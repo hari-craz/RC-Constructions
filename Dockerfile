@@ -24,12 +24,19 @@ ENV VITE_FORMSPREE_ID=${VITE_FORMSPREE_ID}
 RUN pnpm build
 
 # Stage 3: Runtime
-FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.30-alpine-slim AS runtime
 
 LABEL org.opencontainers.image.title="RC Constructions" \
       org.opencontainers.image.description="Single-page scroll-driven architectural construction portfolio" \
       org.opencontainers.image.source="https://github.com/hari-craz/RC-Constructions" \
       org.opencontainers.image.licenses="UNLICENSED"
+
+# The published image can be months old: install the fixes released since, nginx from its own packages
+# (the image already holds their signing key)
+USER root
+RUN apk upgrade --no-cache \
+    && apk add --no-cache --upgrade --repositories-file /dev/null \
+      -X "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" 'nginx~1.30'
 
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=nginx:nginx /app/dist /usr/share/nginx/html

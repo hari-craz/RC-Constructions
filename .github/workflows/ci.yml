@@ -234,6 +234,8 @@ jobs:
           # The contact form is off without an id; the tests never call the real service
           build-args: |
             VITE_FORMSPREE_ID=test_contact_formspree_id
+          # Built anew each time, so it holds the latest security fixes
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

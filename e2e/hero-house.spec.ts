@@ -93,9 +93,15 @@ test.describe('The hero house', () => {
     await page.waitForTimeout(500);
     expect((await house(page)).turn, 'it stays in the hand').toBe(held.turn);
     await page.mouse.up();
-    await page.waitForTimeout(300);
+    // Read a few times a second, and later when there is no graphics card
+    await expect
+      .poll(async () => (await house(page)).auto, {
+        message: 'no waiting before it turns again',
+        intervals: [50],
+        timeout: 1000,
+      })
+      .toBe(true);
     const soon = await house(page);
-    expect(soon.auto, 'no waiting before it turns again').toBe(true);
     expect(Math.abs(wrap(soon.turn - held.turn)), 'no jump when it is let go').toBeLessThan(15);
     // However slow the machine draws it
     await expect
@@ -386,6 +392,34 @@ test.describe('The hero house comes apart', () => {
 });
 
 test.describe('The hero house: reduced motion', () => {
+  test('scrolling does not draw it again: nothing about it has changed', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isReduced(testInfo), 'Reduced-motion project only');
+    await page.addInitScript(() => {
+      const counted = window as unknown as { __draws: number };
+      counted.__draws = 0;
+      const gl = WebGL2RenderingContext.prototype;
+      const draw = gl.drawElements;
+      gl.drawElements = function (...args) {
+        counted.__draws += 1;
+        draw.apply(this, args);
+      };
+    });
+    await openHero(page, false);
+    const draws = () => page.evaluate(() => (window as unknown as { __draws: number }).__draws);
+    await page.waitForTimeout(500);
+    const before = await draws();
+    expect(before).toBeGreaterThan(0);
+    for (const share of [0.1, 0.2, 0.3]) {
+      await page.evaluate((k) => {
+        window.scrollTo(0, window.innerHeight * k);
+      }, share);
+      await page.waitForTimeout(250);
+    }
+    expect(await draws()).toBe(before);
+  });
+
   test('stands still and whole, a drag still turns it, and it swaps for the building', async ({
     page,
     isMobile,

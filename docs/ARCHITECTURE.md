@@ -78,7 +78,7 @@ All data resides in `src/content/`:
 
 ### Self-Hosted & Containerization: Docker & GHCR
 
-- **Multi-Stage Build**: `deps` (pnpm cache), `build` (Vite static compilation), and `runtime` (`nginxinc/nginx-unprivileged` Alpine).
+- **Multi-Stage Build**: `deps` (pnpm cache), `build` (Vite static compilation), and `runtime` (`nginxinc/nginx-unprivileged` Alpine, slim). The published base image can be months old, so `runtime` installs the released fixes itself and is never taken from the build cache in CI.
 - **Hardened Container**: Non-root execution (`USER 101`), read-only root filesystem with tmpfs, `/healthz` endpoint on port 8080.
 - **Header Parity**: Automated verification (`scripts/compare-headers.mjs`) ensures exact alignment of security and cache headers between `vercel.json` and `nginx.conf`.
 - **Registry & Automation**: Automated multi-arch builds (`linux/amd64`, `linux/arm64`) pushed to GHCR on `main` and release tags, with optional Portainer webhook redeployment.

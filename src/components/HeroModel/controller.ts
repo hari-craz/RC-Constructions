@@ -462,13 +462,15 @@ export class ModelController {
     // The morph follows the scroll (see lib/morph.ts)
     this.cleanups.push(
       onMorph((state) => {
+        // Under reduced motion the scroll only takes the house away or brings it back
+        const same = this.still && state.m >= 1 === this.morph.m >= 1;
         this.morph = state;
         // The hint goes first, and the house can no longer be handled
         const keep = this.still ? 1 : 1 - clamp01(state.m / MO.controlsFadeEnd);
         root.style.setProperty('--hm-hint-opacity', keep.toFixed(3));
         const away = state.m >= MO.controlsFadeEnd;
         if (root.inert !== away) root.inert = away;
-        this.request();
+        if (!same) this.request();
       }),
     );
   }
