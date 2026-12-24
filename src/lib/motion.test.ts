@@ -21,12 +21,20 @@ describe('motion constants', () => {
     expect(MOTION.hero.headlineDuration).toBe(0.9);
   });
 
-  it('defines building elevation motion constants with non-zero durations', () => {
-    expect(MOTION.building.digDuration).toBeGreaterThan(0);
-    expect(MOTION.building.levelDuration).toBeGreaterThan(0);
-    expect(MOTION.building.memberDuration).toBeGreaterThan(0);
-    expect(MOTION.building.wallDuration).toBeGreaterThan(0);
-    expect(MOTION.building.windowLitStagger).toBeGreaterThan(0);
+  it('keeps the building dimensions inside the part of the build they belong to', () => {
+    const { depthDimension, buildingDimensions } = MOTION.building;
+    for (const [from, to] of [depthDimension, buildingDimensions]) {
+      expect(from).toBeGreaterThan(0);
+      expect(to).toBeGreaterThan(from);
+      expect(to).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('defines how the rendered pictures load and arrive', () => {
+    expect(MOTION.scene.parallelLoads).toBeGreaterThan(0);
+    expect(MOTION.scene.revealSoftness).toBeGreaterThan(0);
+    expect(MOTION.scene.revealSoftness).toBeLessThan(1);
+    expect(MOTION.scene.revealStrips).toBeGreaterThan(1);
   });
 
   it('defines stats and founder motion tokens with positive durations', () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { brightness, lastStepOfPart, sitePicture, waitForStep } from './helpers/site.ts';
 
 /*
  * Phase 14: the building and the text tell the same story.
@@ -309,15 +310,23 @@ test.describe('Phase 14: reduced motion', () => {
     await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'external');
     await open(page, 'envelope');
     await expect(page.locator('.building-site-window')).toHaveAttribute('data-stage', 'landscape');
-    // No scrubbed transforms are applied to the building
+    // The picture is the end of that stage, whole, and nothing over it is scrubbed
+    await waitForStep(page, 'lamps');
+    expect(await windowAttr(page, 'data-scene-share')).toBe('0.000');
     const scrubbed = await page.evaluate(
-      () => document.querySelectorAll('.building-svg [style*="transform"]').length,
+      () => document.querySelectorAll('.building-marks [style*="transform"]').length,
     );
     expect(scrubbed).toBe(0);
     // Entering the process swaps through its steps
     await open(page, 'fitout');
     const stage = await windowAttr(page, 'data-stage');
     expect(['foundation', 'structure', 'envelope', 'fitout']).toContain(stage);
+    const part = { foundation: 'foundation:1', structure: 'structure:0' }[stage ?? ''];
+    if (part) {
+      await expect
+        .poll(async () => (await sitePicture(page)).built, { timeout: 15_000 })
+        .toBe(lastStepOfPart(part));
+    }
   });
 });
 
@@ -681,8 +690,28 @@ test.describe('Phase 14: project photos', () => {
 });
 
 test.describe('Site life: the car and people on the finished site', () => {
-  const car = '.building-svg [data-life="car"]';
-  const at = (page: Page) => page.locator(car).evaluate((el) => el.getAttribute('transform') ?? '');
+  const life = '.building-life';
+  /** Seconds the car and the people have been moving; empty until they start. */
+  const seconds = (page: Page) =>
+    page
+      .locator(life)
+      .evaluate((el) => (el as HTMLCanvasElement).dataset.seconds ?? '', undefined, {
+        timeout: 5000,
+      });
+  /** What is drawn on the strip of road and pavement, as a short fingerprint. */
+  const drawing = (page: Page) =>
+    page.locator(life).evaluate((el) => {
+      const source = el as HTMLCanvasElement;
+      const small = document.createElement('canvas');
+      small.width = 175;
+      small.height = 20;
+      const ctx = small.getContext('2d', { willReadFrequently: true });
+      ctx?.drawImage(source, 0, 0, small.width, small.height);
+      const data = ctx?.getImageData(0, 0, small.width, small.height).data ?? [];
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum = (sum * 31 + (data[i] ?? 0)) % 1_000_003;
+      return sum;
+    });
 
   test('they move while Projects is read, and can be paused', async ({ page }, testInfo) => {
     test.skip(
@@ -691,16 +720,17 @@ test.describe('Site life: the car and people on the finished site', () => {
       'Wide screens with motion only',
     );
     await open(page, 'envelope');
-    await page.mouse.move(0, 0);
-    // The car is parked first, then drives off
-    await expect.poll(() => at(page), { timeout: 10_000 }).not.toBe('');
-    const first = await at(page);
-    await expect.poll(() => at(page), { timeout: 10_000 }).not.toBe(first);
+    // A row under the pointer shows its photo instead of the site
+    await page.mouse.move(2, 2);
+    await expect.poll(() => seconds(page), { timeout: 10_000 }).not.toBe('');
+    const first = await drawing(page);
+    await expect.poll(() => drawing(page), { timeout: 10_000 }).not.toBe(first);
     await page.getByRole('button', { name: 'Pause movement' }).click();
-    const stopped = await at(page);
-    await page.waitForTimeout(600);
-    expect(await at(page)).toBe(stopped);
     await expect(page.getByRole('button', { name: 'Play movement' })).toBeVisible();
+    await page.waitForTimeout(100);
+    const stopped = [await seconds(page), await drawing(page)];
+    await page.waitForTimeout(600);
+    expect([await seconds(page), await drawing(page)]).toEqual(stopped);
   });
 
   test('nothing moves under reduced motion or on narrow screens', async ({ page }, testInfo) => {
@@ -710,8 +740,59 @@ test.describe('Site life: the car and people on the finished site', () => {
       'Reduced motion or narrow screens',
     );
     await open(page, 'envelope');
-    await page.waitForTimeout(3500);
-    expect(await at(page)).toBe('');
+    await page.waitForTimeout(2000);
+    await expect(page.locator(life)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /movement/ })).toHaveCount(0);
+  });
+});
+
+test.describe('The site picture follows the scroll', () => {
+  test('scrolling back up shows exactly the pictures of the way down', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.use?.contextOptions?.reducedMotion === 'reduce', 'Motion only');
+    test.setTimeout(90_000);
+    await open(page, 'foundation');
+    const points = [100, 260, 430, 606, 780, 925, 1100].flatMap((x) =>
+      [-100, 100, 300, 500, 610, 690].map((y) => [x, y] as const),
+    );
+    const go = async (y: number) => {
+      await page.evaluate((v) => {
+        const lenis = (
+          window as unknown as { __lenis?: { scrollTo: (y: number, o: object) => void } }
+        ).__lenis;
+        if (lenis) lenis.scrollTo(v, { immediate: true });
+        else window.scrollTo(0, v);
+      }, y);
+      // The picture waits for its images: settled once it has not changed for a while
+      let last = -1;
+      await expect
+        .poll(
+          async () => {
+            const { built } = await sitePicture(page);
+            const same = built === last;
+            last = built;
+            return same;
+          },
+          { intervals: [350], timeout: 15_000 },
+        )
+        .toBe(true);
+      const colours = await brightness(page, points);
+      return { built: last, colours: colours.map((v) => Math.round(v * 1000)) };
+    };
+    const { from, to } = await page.evaluate(() => ({
+      from: document.getElementById('foundation')?.offsetTop ?? 0,
+      to: (document.getElementById('founder')?.offsetTop ?? 0) - window.innerHeight,
+    }));
+    const stops = [0.05, 0.3, 0.42, 0.5, 0.58, 0.7, 0.9].map((k) =>
+      Math.round(from + (to - from) * k),
+    );
+    const down = [];
+    for (const y of stops) down.push(await go(y));
+    expect(new Set(down.map((s) => s.built)).size, 'the building moves on').toBeGreaterThan(4);
+    for (let i = 1; i < down.length; i++) {
+      expect(down[i]?.built ?? 0).toBeGreaterThanOrEqual(down[i - 1]?.built ?? 0);
+    }
+    for (const [i, y] of [...stops.entries()].reverse()) expect(await go(y)).toEqual(down[i]);
   });
 });

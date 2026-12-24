@@ -43,13 +43,6 @@ export function ScrollProvider({ children }: ScrollProviderProps) {
 
   const lenisInstance = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const updatePageProgress = useCallback(() => {
-    const doc = document.documentElement;
-    const max = doc.scrollHeight - window.innerHeight;
-    const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-    doc.style.setProperty('--page-progress', progress.toFixed(4));
-  }, []);
-
   const updateActiveSection = useCallback(() => {
     if (!initialHashHandledRef.current) return;
     const sections = Array.from(document.querySelectorAll<HTMLElement>('section[id]'));
@@ -119,7 +112,6 @@ export function ScrollProvider({ children }: ScrollProviderProps) {
       rAFPending = true;
       requestAnimationFrame(() => {
         rAFPending = false;
-        updatePageProgress();
         updateActiveSection();
       });
     };
@@ -182,7 +174,7 @@ export function ScrollProvider({ children }: ScrollProviderProps) {
       window.removeEventListener('scroll', throttledProgress);
       teardown?.();
     };
-  }, [reducedMotion, updatePageProgress, updateActiveSection]);
+  }, [reducedMotion, updateActiveSection]);
 
   // Refresh ScrollTrigger after font loading and on debounced resize
   useEffect(() => {

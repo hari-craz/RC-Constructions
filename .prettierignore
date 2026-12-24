@@ -7,3 +7,4 @@ playwright-report
 coverage
 .husky
 src/lib/model3d/house.bsp.json
+src/assets/site/*.json

@@ -1,23 +1,12 @@
 /*
- * Site window: a fixed, constant formwork surface. Desktop: grid columns 6-12 (7/12 of the
- * viewport), edge to edge in height. Below 1024 px: the whole screen, behind the text, with the
- * drawing centred and the backdrop (StageLayer) as its surface.
- * The building is one inline SVG that fills the window; it is drawn with three line weights.
+ * Site window: a fixed window on the building site. Desktop: grid columns 6-12 (7/12 of the
+ * viewport), edge to edge in height. Below 1024 px: the whole screen, behind the text.
+ * It shows rendered pictures of one building going up (scene/player.ts draws them on a canvas) and,
+ * over them, the amber dimension lines as SVG in the same drawing units.
  */
 .building-site-window {
-  --lw-heavy: 3px;
-  --lw-medium: 2px;
-  --lw-hair: 1px;
-
-  /* Fills and outlines; the muted variant below 1024 px takes each one step darker */
-  --b-wall: var(--color-limewash);
-  --b-mass: var(--color-concrete);
-  --b-mass-line: var(--color-limewash);
-  --b-frame-line: var(--color-limewash);
-  --b-ground-line: var(--color-limewash);
-  --b-steel: var(--color-steel);
-  --b-peg: var(--color-concrete);
-  --b-peg-line: var(--color-limewash);
+  /* Screen pixels per drawing unit: geometry.ts `sceneScale` is the same sum */
+  --u: max(calc(100cqw / 1400), min(calc(100cqw / 1020), calc(100cqh / 820)));
 
   position: fixed;
   top: 0;
@@ -25,6 +14,7 @@
   width: var(--site-window-width);
   height: 100dvh;
   z-index: var(--z-site-window);
+  container-type: size;
   pointer-events: none;
   background-color: var(--color-formwork-dark);
   overflow: clip;
@@ -43,28 +33,68 @@
   opacity: 1;
 }
 
-/* Reduced motion: the drawing shows the stage for the section or process step in view */
-.building-site-window[data-static='true'][data-stage='survey'] .stage-group,
-.building-site-window[data-static='true'][data-stage='foundation']
-  :is(#stage-structure, #stage-envelope, #stage-fitout, #stage-completion, #stage-dimensions),
-.building-site-window[data-static='true'][data-stage='structure']
-  :is(#stage-envelope, #stage-fitout, #stage-completion, #stage-dimensions),
-.building-site-window[data-static='true'][data-stage='envelope']
-  :is(#stage-fitout, #stage-completion, #stage-dimensions),
-.building-site-window[data-static='true'][data-stage='fitout']
-  :is(#stage-completion, #stage-dimensions),
-.building-site-window[data-static='true']:is(
-    [data-stage='survey'],
-    [data-stage='foundation'],
-    [data-stage='structure'],
-    [data-stage='envelope'],
-    [data-stage='fitout'],
-    [data-stage='completion']
-  )
-  :is(#stage-external, #stage-landscape),
-.building-site-window[data-static='true'][data-stage='external'] #stage-landscape,
-.building-site-window[data-static='true']:is([data-stage='external'], [data-stage='landscape'])
-  .b-setout {
+/*
+ * The picture: 1400 by 1420 units from (-140, -420), placed so that the view (geometry.ts
+ * VIEWBOXES) is centred across and stands on the window's lower edge. The site camera moves it
+ * with a transform.
+ */
+.building-scene {
+  position: absolute;
+  top: calc(100cqh - 1220 * var(--u));
+  left: calc(50cqw - 710 * var(--u));
+  width: calc(1400 * var(--u));
+  height: calc(1420 * var(--u));
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.building-picture,
+.building-marks {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The strip of road and pavement the car and people move in (scene/life.ts LIFE_STRIP) */
+.building-life {
+  position: absolute;
+  top: calc(980 * var(--u));
+  left: 0;
+  width: 100%;
+  height: calc(160 * var(--u));
+  opacity: 0;
+}
+
+/* Dimensions: amber lines with a dark edge, each with its measure on a dark plate */
+.b-dim line {
+  vector-effect: non-scaling-stroke;
+}
+
+.b-dim-edge {
+  stroke: var(--color-formwork-dark);
+  stroke-width: 5px;
+}
+
+.b-dim-stroke {
+  stroke: var(--color-work-lamp-amber);
+  stroke-width: 1.5px;
+}
+
+.b-dim-label rect {
+  fill: var(--color-formwork-dark);
+}
+
+.b-dim-label text {
+  font-family: var(--font-body);
+  font-size: 17px;
+  fill: var(--color-work-lamp-amber);
+}
+
+/* Without motion the dimensions belong to the stage that shows them */
+.building-site-window[data-static='true']:not([data-stage='foundation']) .b-dim-depth,
+.building-site-window[data-static='true']:not([data-stage='completion'])
+  :is(.b-dim-height, .b-dim-width) {
   display: none;
 }
 
@@ -101,223 +131,31 @@
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
-.building-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  transition: opacity var(--duration-fast) var(--ease-standard);
-}
-
 .building-site-window[data-preview='true'] .building-preview {
   opacity: 1;
 }
 
-.building-site-window[data-preview='true'] .building-svg {
+.building-site-window[data-preview='true'] .building-scene {
   opacity: 0;
-}
-
-/* Every element keeps its stroke weight at any scale */
-.building-svg :is(rect, line, polygon, polyline, path, circle) {
-  vector-effect: non-scaling-stroke;
-}
-
-/* Ground */
-.b-soil {
-  fill: var(--color-surface-raised);
-}
-
-.b-ground-line {
-  stroke: var(--b-ground-line);
-  stroke-width: var(--lw-heavy);
-}
-
-.b-pit {
-  fill: var(--color-formwork-dark);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-/* Site set-out: pegs, level staff and starter bars */
-.b-peg rect {
-  fill: var(--b-peg);
-  stroke: var(--b-peg-line);
-  stroke-width: var(--lw-medium);
-}
-
-.b-datum line,
-.b-string,
-.b-starter {
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-  fill: none;
-}
-
-.b-string,
-.b-starter {
-  stroke-width: var(--lw-hair);
-}
-
-.b-level-label {
-  font-family: var(--font-body);
-  font-size: 14px;
-  fill: var(--color-limewash);
-}
-
-/* Heavy section cuts: concrete mass with a limewash outline */
-.b-footing,
-.b-stub,
-.b-tie,
-.b-ground-slab,
-.b-slab,
-.b-core,
-.b-parapet-cap {
-  fill: var(--b-mass);
-  stroke: var(--b-mass-line);
-  stroke-width: var(--lw-heavy);
-}
-
-/* Medium: frame members, canopy */
-.b-col,
-.b-beam,
-.b-canopy {
-  fill: var(--b-mass);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-/* Walls: limewash masses between the frame, separated by steel hairlines */
-.b-wall,
-.b-parapet-wall {
-  fill: var(--b-wall);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-hair);
-}
-
-/* Openings are formwork-dark voids */
-.b-opening {
-  fill: var(--color-formwork-dark);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-.b-frame {
-  fill: none;
-  stroke: var(--b-frame-line);
-  stroke-width: var(--lw-medium);
-}
-
-.b-mullion,
-.b-stair,
-.b-rail {
-  fill: none;
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-.b-rail {
-  stroke-width: var(--lw-hair);
-}
-
-.b-door {
-  fill: var(--color-surface-raised);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-/* Window glass: dark until commissioned, then one flat amber rectangle per window */
-.b-pane {
-  fill: var(--color-surface-raised);
-  stroke: none;
-}
-
-.building-site-window[data-static='true']:is(
-    [data-stage='completion'],
-    [data-stage='external'],
-    [data-stage='landscape']
-  )
-  .b-pane {
-  fill: var(--color-work-lamp-amber);
-}
-
-/* Rooftop, external works and landscaping */
-.b-w-mass {
-  fill: var(--b-mass);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-.b-w-wall {
-  fill: var(--b-wall);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-hair);
-}
-
-.b-w-open {
-  fill: var(--color-formwork-dark);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-.b-w-line {
-  fill: none;
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-medium);
-}
-
-.b-plate-box {
-  fill: var(--color-formwork-dark);
-  stroke: var(--b-steel);
-  stroke-width: var(--lw-hair);
-}
-
-.b-plate-text {
-  font-family: var(--font-body);
-  font-size: 11.5px;
-  fill: var(--color-limewash);
-}
-
-/* Dimensions: amber hairlines */
-.b-dim {
-  stroke: var(--color-work-lamp-amber);
-  stroke-width: var(--lw-hair);
-}
-
-.b-dim-label {
-  font-family: var(--font-body);
-  font-size: 15px;
-  fill: var(--color-work-lamp-amber);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .building-site-window,
   .building-preview,
-  .building-svg {
+  .building-scene {
     transition: none;
   }
 }
 
 /*
- * Below 1024 px: a full-screen layer behind the text. The backdrop (StageLayer) is its surface, so
- * the window itself is transparent. The muted variant is a ghost of the desktop drawing: formwork
- * ground, every fill darker than on desktop and every stroke a darker steel, so limewash text
- * keeps at least 4.5:1 over any pixel of it (the contrast test samples it). The lit windows stay
- * full amber, and only the Work delivered stage and the sections after it put their blocks on
- * plates over them.
+ * Below 1024 px: a full-screen layer behind the text. The backdrop (StageLayer) is its surface.
+ * The pictures of the narrow set are dimmed when they are made (scripts/site-render/pack.py), so
+ * light text keeps at least 4.5:1 over any pixel of them and nothing has to change while text
+ * passes over the building.
  */
 @media (width < 1024px) {
   .building-site-window {
-    --lw-heavy: 2.5px;
-    --lw-medium: 1.5px;
-    --b-steel: color-mix(in srgb, var(--color-steel) 58%, var(--color-formwork-dark));
-    --b-wall: color-mix(in srgb, var(--color-steel) 28%, var(--color-surface-raised));
-    --b-mass: color-mix(in srgb, var(--color-steel) 40%, var(--color-surface-raised));
-    --b-mass-line: var(--b-steel);
-    --b-detail: color-mix(in srgb, var(--color-steel) 42%, var(--color-formwork-dark));
-    --b-frame-line: var(--b-detail);
-    --b-ground-line: var(--b-steel);
-    --b-peg: var(--b-wall);
-    --b-peg-line: var(--b-steel);
+    --u: max(calc(100cqw / 1400), min(calc(100cqw / 840), calc(100cqh / 820)));
 
     inset: 0;
     z-index: var(--z-stage-building);
@@ -326,65 +164,13 @@
     background-color: transparent;
   }
 
-  .b-soil {
-    fill: color-mix(in srgb, var(--color-surface-raised) 80%, var(--color-formwork-dark));
+  .building-scene {
+    top: calc(50cqh - 810 * var(--u));
+    left: calc(50cqw - 700 * var(--u));
   }
 
-  .building-preview {
-    top: 0;
-  }
-
-  .b-dim-label,
-  .b-level-label,
-  .b-plate {
+  /* The measures would sit behind the text */
+  .building-marks {
     display: none;
-  }
-
-  /*
-   * The fine detail is drawn fainter than the frame so the text reads over it. It is never hidden
-   * or restyled by what is scrolling over it: that made parts blink as each line of text passed.
-   */
-  .b-mullion,
-  .b-stair,
-  .b-rail,
-  .b-datum line,
-  .b-string,
-  .b-starter,
-  .b-w-line {
-    stroke: var(--b-detail);
-  }
-
-  /*
-   * Windows are lit full amber, and the dimension lines drawn, while Work delivered is read (its
-   * blocks sit on plates). In Services and Projects the finished building stays lit, but in a flat
-   * muted amber, so no text is read over full amber.
-   */
-  .building-site-window:is([data-section='structure'], [data-section='envelope']) .b-pane {
-    fill: color-mix(
-      in srgb,
-      var(--color-work-lamp-amber) 30%,
-      var(--color-surface-raised)
-    ) !important;
-  }
-
-  .building-site-window:is([data-section='structure'], [data-section='envelope'])
-    :is(.b-dim, .b-dim-tick) {
-    display: none;
-  }
-}
-
-/* Site camera (see MOTION.building.siteCamera*): the foundation is lifted and enlarged so the
-   site fills the window; every later stage rests at the full frame. Under reduced motion there is
-   no scrub, so the foundation frame is applied directly (the origin is set here only for that case:
-   GSAP sets its own svgOrigin otherwise). */
-.building-site-window[data-static='true'][data-stage='foundation'] .b-camera {
-  transform: translateY(-270px);
-  transform-origin: 570px 620px;
-}
-
-@media (width < 1024px) {
-  .building-site-window[data-static='true'][data-stage='foundation'] .b-camera {
-    transform: translateY(-190px);
-    transform-origin: 560px 620px;
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readMorph, startMorph } from './morph';
+import { backdropMix, followMorph, heroTextOpacity, readMorph, startMorph } from './morph';
 
 function setup(heroHeight: number, vh: number, y: number) {
   document.body.innerHTML = '<section id="hero"></section>';
@@ -40,14 +40,32 @@ describe('morph progress', () => {
     expect(up).toEqual(down);
   });
 
-  it('publishes data-morph-progress and the stage variables on the root', () => {
+  it('publishes its progress on the root', () => {
     setup(800, 800, 400);
     stop = startMorph(false);
     const root = document.documentElement;
     expect(root.dataset.morphProgress).toBe('0.500');
-    expect(root.style.getPropertyValue('--morph')).toBe('0.500');
-    expect(Number(root.style.getPropertyValue('--morph-hero-text'))).toBeLessThan(1);
     expect(root.dataset.stageDark).toBe('true');
+  });
+
+  it('sets a look on the element that uses it, never on the root, which would restyle the page', () => {
+    setup(800, 800, 400);
+    const element = document.createElement('div');
+    const unfollow = followMorph(element, '--morph-hero-text', heroTextOpacity);
+    stop = startMorph(false);
+    expect(element.style.getPropertyValue('--morph-hero-text')).toBe(
+      heroTextOpacity(0.5).toFixed(3),
+    );
+    expect(document.documentElement.getAttribute('style') ?? '').not.toContain('--morph');
+    unfollow();
+  });
+
+  it('has faded the hero text before the backdrop is half way to dark', () => {
+    expect([backdropMix(0), heroTextOpacity(0)]).toEqual([0, 1]);
+    expect([backdropMix(1), heroTextOpacity(1)]).toEqual([1, 0]);
+    for (let m = 0; m <= 1; m += 0.01) {
+      if (backdropMix(m) > 0.5) expect(heroTextOpacity(m)).toBe(0);
+    }
   });
 
   it('under reduced motion is a swap: 0 while the hero is in view, 1 once it has left', () => {

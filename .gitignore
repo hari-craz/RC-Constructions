@@ -31,3 +31,6 @@ Thumbs.db
 
 # Full-resolution project photos (unblurred); the site uses the copies in public/projects
 photo-originals/
+
+# Python (scripts/site-render)
+__pycache__/

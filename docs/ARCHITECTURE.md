@@ -29,7 +29,7 @@ This document outlines the frontend architecture, scroll engine orchestration, d
 - **Section Spy & History State Synchronization**:
   - `IntersectionObserver` tracks which `<section id>` occupies the viewport midpoint (`rootMargin: '-40% 0px -40% 0px'`).
   - Active section updates the URL hash cleanly using `history.replaceState(null, '', `#${id}`)`, preventing the user's browser back button from being flooded with hundreds of scroll entries.
-  - `--page-progress` CSS custom property is throttled via `requestAnimationFrame` on `document.documentElement` to reflect `0.0000` to `1.0000` total viewport scroll progress.
+  - Nothing writes the scroll position to `document.documentElement` on every frame. A custom property there is inherited by every element, so each new value restyles the whole page (more than half of the main thread on a slow phone); set such values on the element that uses them.
 - **Clean Redirection & Reduced Motion Safety**:
   - When `prefers-reduced-motion: reduce` is active, Lenis is completely omitted (`lenis: null`).
   - Animations are disabled, and programmatic scrollTo reverts to native `element.scrollIntoView({ behavior: 'auto' })`.

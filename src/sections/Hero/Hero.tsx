@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/Button';
 import '../../components/Building/StaticBuilding.css';
 import '../../components/HeroModel/HeroModel.css';
 import { Sheet } from '../../components/SheetStack';
 import { SITE } from '../../content/site';
 import { useScroll } from '../../hooks/useScroll';
+import { followMorph, heroTextOpacity } from '../../lib/morph';
 import './Hero.css';
 
 // The 3D house is its own chunk. It is requested only after first paint and an idle moment, so
@@ -40,8 +41,10 @@ function afterFirstPaintAndIdle(run: () => void): () => void {
 export function Hero() {
   const { reducedMotion } = useScroll();
   const [modelReady, setModelReady] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => afterFirstPaintAndIdle(() => setModelReady(true)), []);
+  useEffect(() => followMorph(contentRef.current, '--morph-hero-text', heroTextOpacity), []);
 
   return (
     <Sheet id="hero" tone="concrete">
@@ -54,7 +57,7 @@ export function Hero() {
           )}
         </div>
 
-        <div className="hero-content">
+        <div ref={contentRef} className="hero-content">
           <div className="hero-text-block">
             <h1 id="hero-heading" className="hero-headline" aria-label="RC Constructions">
               <span className="hero-headline-line-mask">

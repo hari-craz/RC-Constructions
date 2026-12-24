@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { GROUND_Y, litRooms, sitePicture, stepIndex, STEPS, waitForStep } from './helpers/site.ts';
 
 /*
  * Phase 14B: the phone and tablet hand-off, lit windows gated by the Completion headline,
  * and the leftover visual defects.
  */
-const AMBER = 'rgb(227, 179, 65)';
 const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
@@ -111,7 +111,7 @@ test.describe('Phase 14B: lit windows wait for the Completion headline', () => {
       await page.setViewportSize(vp);
       await open(page, 'hero');
       const result = await page.evaluate(
-        async ([amber]) => {
+        async (evening) => {
           const lenis = (
             window as unknown as {
               __lenis?: { scrollTo: (y: number, o: { immediate: boolean }) => void };
@@ -121,36 +121,33 @@ test.describe('Phase 14B: lit windows wait for the Completion headline', () => {
             lenis ? lenis.scrollTo(y, { immediate: true }) : window.scrollTo(0, y);
           const heading = document.getElementById('completion-heading');
           const win = document.querySelector<HTMLElement>('.building-site-window');
-          if (!heading || !win) return { lit: -1, early: [] as number[] };
+          if (!heading || !win) return { first: '', early: [-1] };
           // Reading position: the viewport centre, or the upper part of the screen below 1024 px
           const centre = window.innerHeight * (window.innerWidth < 1024 ? 0.34 : 0.5);
           const max = document.documentElement.scrollHeight - window.innerHeight;
           const early: number[] = [];
-          let firstLit = -1;
-          let litAtEnd = 0;
+          let first = '';
           for (let y = 0; y <= max; y += 20) {
             go(y);
             await new Promise((r) => setTimeout(r, 22));
-            // Below 1024 px the finished building is lit in a muted amber once Work delivered is behind
-            const lit = [...document.querySelectorAll('.b-pane')].filter((p) => {
-              const fill = getComputedStyle(p).fill;
-              return window.innerWidth < 1024 ? fill !== 'rgb(44, 48, 43)' : fill === amber;
-            }).length;
+            // The step on the canvas; from "dusk" on, the next one to show has lit windows
+            const lit = evening.includes(win.dataset.scene ?? '');
             const r = heading.getBoundingClientRect();
             const headingOffset = r.top + r.height / 2 - centre; // > 0 while still below the centre
-            if (lit > 0 && firstLit < 0) firstLit = y;
-            if (lit > 0 && headingOffset > 30) early.push(y);
-            litAtEnd = lit;
+            if (lit && !first) first = win.dataset.scene ?? '';
+            if (lit && headingOffset > 30) early.push(y);
           }
-          go(0);
-          return { lit: litAtEnd, early, firstLit };
+          return { first, early };
         },
-        [AMBER] as const,
+        STEPS.slice(stepIndex('dusk')),
       );
       expect(result.early, 'scroll positions with a lit window and an uncentred headline').toEqual(
         [],
       );
-      expect(result.lit, 'every window is lit by the end').toBe(15);
+      // At the end of the page every one of them is lit
+      await waitForStep(page, STEPS[STEPS.length - 1] ?? '');
+      const rooms = await litRooms(page);
+      expect(rooms.lit, 'every evening room is lit by the end').toBe(rooms.of);
     });
   }
 });
@@ -214,12 +211,10 @@ test.describe('Phase 14B: leftovers', () => {
     );
     for (const vp of [VIEWPORTS[0], VIEWPORTS[3]]) {
       await page.setViewportSize(vp);
-      const ground = () =>
-        page.evaluate(() => {
-          const win = document.querySelector('.building-site-window')?.getBoundingClientRect();
-          const line = document.querySelector('.b-ground-line')?.getBoundingClientRect();
-          return win && line ? (line.top - win.top) / win.height : -1;
-        });
+      const ground = async () => {
+        const { window: win, unit, y0 } = await sitePicture(page);
+        return (y0 + GROUND_Y * unit - win.top) / win.height;
+      };
       await open(page, 'foundation');
       const lifted = await ground();
       await open(page, 'structure');

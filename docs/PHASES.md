@@ -16,7 +16,7 @@
 - [x] **Phase 3: Design Tokens, Scroll Engine & Sheet-Stack Foundation**
   - Finalized design tokens with semantic aliases, fluid type scale, and motion tokens in `src/lib/motion.ts`.
   - Ticker-driven Lenis `ScrollProvider` synchronized with GSAP ScrollTrigger and lag smoothing.
-  - Ref-counted `useScrollLock`, active section spy with clean `history.replaceState`, and `--page-progress` variable.
+  - Ref-counted `useScrollLock`, active section spy with clean `history.replaceState`, and a `--page-progress` variable (removed later: nothing read it, and it restyled the page on every frame).
   - Bidirectional `SheetStack` component supporting tall sheets, scale and border-radius scrubbing, dim overlay, and complete reduced-motion fallback.
   - Comprehensive unit and E2E test suites with zero axe violations and screenshot capture.
 

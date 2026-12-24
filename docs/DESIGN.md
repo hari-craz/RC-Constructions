@@ -131,7 +131,7 @@ The hero opens with the building itself: a small **interactive 3D house** drawn 
 
 ## 6. The Banned List
 
-The following design clichés and defaults are **strictly forbidden** in this project:
+The following design clichés and defaults are **strictly forbidden** in this project. They cover the interface; the building in the site window is a rendered picture with light and shade of its own (section 14):
 
 - **Banned Palettes & Shading**:
   - Purple or blue palettes.
@@ -193,7 +193,7 @@ The custom cursor evokes a surveyor's optical level crosshair. It is engineered 
 - **Sheets**: tones are limewash or concrete (the ink tokens are re-pointed per tone in `SheetStack.css`). A sheet is as tall as its content plus `--sheet-bottom-pad` (at least 12vh); it never crops its content. Tall sheets pin their bottom edge, so the next sheet slides over padding. The dim on the sheet below is formwork at `MOTION.sheetStack.dimOverlayOpacity` (0.1), a darker version of its own surface.
 - **Projects**: the grey image slot was removed in Phase 14; the right-hand window previews the active row (section 10).
 - **Header**: two zones that follow the grid. The logo sits on the sheet surface; the action sits on the window surface once the window shows. No blur.
-- **Amber** appears only on dimension lines, lit windows, primary buttons and the loading line (`e2e/phase-11.spec.ts`, `src/styles/banned-patterns.test.ts`).
+- **Amber** appears only on dimension lines, primary buttons and the loading line (`e2e/phase-11.spec.ts`, `src/styles/banned-patterns.test.ts`). The lit rooms of the building are warm light in a picture, not a token colour.
 
 ## 9. Phase 12 — Wide layouts, sheets and placeholders
 
@@ -236,5 +236,15 @@ The custom cursor evokes a surveyor's optical level crosshair. It is engineered 
 - **Cost**: one update (maths and DOM writes) is about 0.6 to 1 ms unthrottled and about 3.5 to 4 ms at a 4x CPU slowdown (`docs/PERFORMANCE.md`). Drawing units are viewport pixels; strokes are in CSS pixels with no `vector-effect`.
 - **Intro, controls, auto-rotate**: as Phase 14C, plus the first-load build in stages (`introSeconds`).
 - **Morph**: the house lands on the building's footprint and dissolves top first; the foundation then begins where it stood. See `docs/BUILDING.md` section 3 ("Hero to building morph"). Tokens: `MOTION.morph` and `MOTION.model3d` (`dissolveWindows`, `dissolveSettleMetres`, `minLinePx`, `lodRestoreMs`).
-- **Below 1024 px**: the house, then the building, fills the screen behind the text (`docs/BUILDING.md` section 1b). The hero text fades first; sheets are transparent and light-on-dark; Work delivered is on plates; everything else is read straight over the muted drawing.
-- **Palette**: the house is limewash and concrete on the hero (ink edges); on the window it steps one tone darker with steel edges (`--hm-mix`); below 1024 px its dark end is the same muted ghost as the building. Amber only on the dimension lines and labels (desktop) and the lit windows.
+- **Below 1024 px**: the house, then the building, fills the screen behind the text (`docs/BUILDING.md` section 1b). The hero text fades first; sheets are transparent and light-on-dark; Work delivered is on plates; everything else is read straight over the dimmed picture.
+- **Palette**: the house is limewash and concrete on the hero (ink edges); on the window it steps one tone darker with steel edges (`--hm-mix`); below 1024 px its dark end is a muted tone close to the dimmed picture. Amber only on the dimension lines and labels (desktop).
+
+## 14. The realistic building
+
+The flat line drawing in the site window was replaced by a realistic one: the same four-storey building, in the same place and proportions, as a rendered picture that is built up step by step (`docs/BUILDING.md` section 2).
+
+- **Look**: late afternoon sun while it goes up, evening once the work is delivered. White plaster, dark stone round the stair, terracotta screens and timber shutters over an earth-coloured site; the palette of the page (limewash, concrete, formwork, one warm accent) in real materials. The company's own mark and name are the sign on the stair core.
+- **Honest building site**: every step shows how it is really done (props and plywood under a fresh slab, steel left standing for the next columns, brick before plaster, plaster from the top down, the scaffold struck before the entrance is finished), with a crew, their machines and their deliveries. The people are nobody in particular, and no project, client or address is suggested.
+- **One picture, quiet interface**: nothing is laid over the picture except the amber dimension lines, the "Pause movement" button and, in Projects, the photo of the active row. The page's own surfaces stay flat.
+- **Steps, not cuts**: a step arrives behind a soft edge that moves the way the work does (up a wall, along a slab), and the picture never moves on its own while it is being built. Only the finished site has life: a passing car and two people, which the visitor can stop.
+- **Phones and tablets**: the same picture behind the text, dimmed until limewash text keeps 4.5:1 on its brightest pixel.

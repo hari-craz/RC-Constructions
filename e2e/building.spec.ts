@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { litRooms, sitePicture, stepIndex, waitForStep } from './helpers/site.ts';
 
 test.describe('Phase 6 — Evolving Building Scroll Construction', () => {
   test('progressively constructs building across stages and updates data-stage attribute', async ({
@@ -53,11 +54,11 @@ test.describe('Phase 6 — Evolving Building Scroll Construction', () => {
     await page.waitForTimeout(400);
     await expect(siteWindow).toHaveAttribute('data-stage', 'completion');
 
-    // Verify lit windows and dimension callout in Completion stage
-    await expect(page.locator('.b-pane')).toHaveCount(15);
-
-    const dimensionText = page.locator('.b-dim-label');
-    await expect(dimensionText).toHaveText(['15.40 m', '17.40 m']);
+    // By now the roof is on, and the building has been measured
+    await expect
+      .poll(async () => (await sitePicture(page)).built)
+      .toBeGreaterThan(stepIndex('entrance'));
+    await expect(page.locator('.b-dim-label')).toHaveText(['3.20 m', '15.40 m', '22.40 m']);
 
     // 7. Reverse scroll: back to the first Process step using lenis.scrollTo with recorded scroll position.
     await page.evaluate((targetY) => {
@@ -94,6 +95,7 @@ test.describe('Phase 6 — Evolving Building Scroll Construction', () => {
     });
     await page.waitForTimeout(800);
     await expect(siteWindow).toHaveAttribute('data-stage', /survey|hero/);
+    await waitForStep(page, 'plot');
 
     expect(consoleErrors).toEqual([]);
   });
@@ -145,7 +147,12 @@ test.describe('Phase 6 — Evolving Building Scroll Construction', () => {
     const siteWindow = page.locator('.building-site-window');
     await expect(siteWindow).toBeAttached();
 
-    const stageGroups = page.locator('.stage-group');
-    await expect(stageGroups.first()).toBeAttached();
+    await page.locator('#completion').scrollIntoViewIfNeeded();
+    await waitForStep(page, 'lit4');
+    expect((await sitePicture(page)).built, 'a whole step, not one in progress').toBe(
+      stepIndex('lit4'),
+    );
+    const rooms = await litRooms(page);
+    expect(rooms.lit).toBe(rooms.of);
   });
 });

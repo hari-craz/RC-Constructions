@@ -90,3 +90,23 @@ Measured on `vite preview` of the release-candidate build, mobile defaults (simu
 | CLS            | 0      | 0       | <= 0.01                     |
 
 The five mobile runs scored 97, 98, 98, 99 and 99. Earlier the same day (before the last test-only changes) the median of five was 99 with LCP 2.10 s; the spread between runs on this machine is about two points and 150 ms of LCP. The JavaScript budget (`pnpm size`, brotli, all chunks including the lazy house chunk) is 145.47 kB against 180 kB. The new no-JavaScript building is inlined in `index.html` (about 4.6 kB before compression), outside the JavaScript budget.
+
+## Realistic building: rendered pictures instead of the drawing
+
+Production build, mobile defaults, median of five, both builds measured in turn on the same machine (24 December 2026).
+
+| Metric              | Before (drawing) | Now        |
+| ------------------- | ---------------- | ---------- |
+| Performance, mobile | 93               | 98         |
+| LCP, mobile         | 3.16 s           | 2.27 s     |
+| TBT, mobile         | 21 ms            | 14 ms      |
+| Requests at start   | 19               | 12, 221 kB |
+
+What changed:
+
+1. **Nothing below the fold is fetched before the first input.** On phones the browser fetched eight gallery photos (700 kB) straight after the first paint, which had taken LCP past its 2.5 s limit. The photos and the building's own chunk (46 kB, with the list of its pictures) now wait for `useFirstInput()`.
+2. **The pictures arrive as they are needed.** One set is loaded, four pictures at a time, in scroll order: `narrow` 1.0 MB on phones, `wide` 2.7 MB, `fine` 4.4 MB on dense large screens. The car and people (0.35 MB) load when Services is reached, on wide screens only.
+3. **Decoding is off the main thread.** Drawing an `<img>` for the first time decodes it on the main thread and stopped the scroll. `scene/player.ts` keeps the downloaded files and decodes only those round the current step with `createImageBitmap`; each frame redraws only the area that changes.
+4. **No per-frame custom property on the root element.** `--page-progress` and the morph's properties were inherited by every element, so each scroll frame restyled the page: 3450 ms of style work over one scroll through the page, 111 ms after moving them to the elements that use them.
+
+Scrolling through the build on the production build: desktop 60 frames a second in both directions (95th percentile 17 ms); a phone at a 4x CPU slowdown 17 ms median and 33 ms at the 95th percentile. The long tasks that remain at the hero hand-over belong to the 3D house. `pnpm size`: 150.44 kB brotlied against 180 kB; the pictures are not part of it.

@@ -1,4 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  FRAME,
+  GROUND_Y,
+  lastStepOfPart,
+  litRooms,
+  sitePicture,
+  stepIndex,
+  STEPS,
+  waitForStep,
+} from './helpers/site.ts';
 
 const SURFACE = 'rgb(35, 38, 34)';
 const AMBER = 'rgb(227, 179, 65)';
@@ -45,21 +55,23 @@ test.describe('Phase 11 — building as protagonist', () => {
       await page.setViewportSize(viewport);
       for (const id of STAGE_IDS) {
         await open(page, id);
-        const box = await page.locator('.building-svg').boundingBox();
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(viewport.width * 0.55);
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(viewport.height * 0.6);
+        const { window: win, unit, x0, y0 } = await sitePicture(page);
+        expect(win.width).toBeGreaterThanOrEqual(viewport.width * 0.55);
+        expect(win.height).toBeGreaterThanOrEqual(viewport.height * 0.6);
         const bg = await page
           .locator('.building-site-window')
           .evaluate((el) => getComputedStyle(el).backgroundColor);
         expect(bg).toBe(SURFACE);
-        // The drawn building spans at least 70% of the window width. The ground slab is drawn across About and process steps 1 to 3 (partly built at those anchors); measure where it is complete
-        if (id === 'foundation' || id === 'fitout') continue;
-        const ratio = await page.evaluate(() => {
-          const win = document.querySelector('.building-site-window')?.getBoundingClientRect();
-          const roof = document.querySelector('.b-ground-slab')?.getBoundingClientRect();
-          return win && roof ? roof.width / win.width : 0;
-        });
-        expect(ratio, `${viewport.width}: building/window width`).toBeGreaterThanOrEqual(0.7);
+        // The picture reaches every edge of the window (it runs 1400 by 1420 units from -140, -420)
+        expect(x0 - 140 * unit).toBeLessThanOrEqual(win.left + 1);
+        expect(x0 + 1260 * unit).toBeGreaterThanOrEqual(win.left + win.width - 1);
+        expect(y0 - 420 * unit).toBeLessThanOrEqual(win.top + 1);
+        expect(y0 + 1000 * unit).toBeGreaterThanOrEqual(win.top + win.height - 1);
+        // The building spans at least 70% of the window width
+        expect(
+          ((FRAME.right - FRAME.left) * unit) / win.width,
+          `${viewport.width}: building/window width`,
+        ).toBeGreaterThanOrEqual(0.7);
       }
     }
   });
@@ -76,38 +88,19 @@ test.describe('Phase 11 — building as protagonist', () => {
     expect(box?.y ?? -1).toBe(0);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(size.width - 1);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(size.height * 0.9);
-    // The drawn building spans at least 80% of the screen width and is centred in the screen
-    const m = await page.evaluate(() => {
-      const win = document.querySelector('.building-site-window')?.getBoundingClientRect();
-      const slab = document.querySelector('.b-ground-slab')?.getBoundingClientRect();
-      return win && slab ? { ratio: slab.width / win.width, top: slab.top / win.height } : null;
-    });
-    expect(m?.ratio ?? 0).toBeGreaterThanOrEqual(0.8);
-    expect(m?.top ?? 0).toBeGreaterThan(0.4);
-    expect(m?.top ?? 1).toBeLessThan(0.75);
+    // The building spans at least 80% of the screen width, with its ground line in the lower half
+    const { window: win, unit, y0 } = await sitePicture(page);
+    expect(((FRAME.right - FRAME.left) * unit) / win.width).toBeGreaterThanOrEqual(0.8);
+    const ground = (y0 + GROUND_Y * unit - win.top) / win.height;
+    expect(ground).toBeGreaterThan(0.4);
+    expect(ground).toBeLessThan(0.75);
   });
 
-  test('each stage is complete where its text ends, lit windows are flat amber, and scrolling up un-builds', async ({
+  test('each stage is complete where its text ends, the windows are lit last, and scrolling up un-builds', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.use?.contextOptions?.reducedMotion === 'reduce', 'Motion only');
     test.setTimeout(120_000);
-    const measure = () =>
-      page.evaluate(() => {
-        const h = (s: string) =>
-          [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect().height);
-        const op = (s: string) =>
-          [...document.querySelectorAll(s)].map((e) => Number(getComputedStyle(e).opacity));
-        return {
-          footing: Math.min(...h('.b-footing')),
-          col: Math.min(...h('.b-col')),
-          wall: Math.min(...h('.b-wall')),
-          frameOpacity: op('.b-fit'),
-          paneFills: [...document.querySelectorAll('.b-pane')].map((e) => getComputedStyle(e).fill),
-          plate: op('.b-plate')[0],
-        };
-      });
-
     // Scroll down from the top of About until build part k (see data-part-progress) is complete
     const untilPartComplete = (k: number, from = 0) =>
       page.evaluate(
@@ -138,53 +131,39 @@ test.describe('Phase 11 — building as protagonist', () => {
         [k, from] as const,
       );
 
+    // The picture has reached a step once its images are in, so wait for it, then allow the last
+    // and the first 20 px of the neighbouring steps
+    const expectBuilt = (last: number) =>
+      expect
+        .poll(async () => Math.abs((await sitePicture(page)).built - last), {
+          message: `the picture is at "${STEPS[last]}"`,
+          timeout: 15_000,
+        })
+        .toBeLessThan(0.3);
+
     // Everything is complete once Work delivered has run its course (Services is beside it)
     await open(page, 'structure');
     await settled(page);
-    const ref = await measure();
-    expect(ref.paneFills).toHaveLength(15);
-    // Below 1024 px the finished building is lit in a flat muted amber once Work delivered is behind
-    const narrow = (page.viewportSize()?.width ?? 0) < 1024;
-    expect(ref.paneFills.every((f) => (narrow ? f !== 'rgb(44, 48, 43)' : f === AMBER))).toBe(true);
-    expect(ref.frameOpacity.every((o) => o === 1)).toBe(true);
-    expect(ref.plate).toBe(1);
-    // Individually lit: every pane is small relative to the window
-    const paneMax = await page.evaluate(() =>
-      Math.max(
-        ...[...document.querySelectorAll('.b-pane')].map((e) => e.getBoundingClientRect().width),
-      ),
-    );
-    const winW = (await page.locator('.building-svg').boundingBox())?.width ?? 1;
-    expect(paneMax).toBeLessThan(winW * 0.15);
+    await expect
+      .poll(async () => (await sitePicture(page)).built, { timeout: 15_000 })
+      .toBeGreaterThanOrEqual(stepIndex('lit4'));
+    const finished = await litRooms(page);
+    expect(finished.lit, 'every room that is lit in the evening').toBe(finished.of);
 
     await open(page, 'hero');
-    let at = await untilPartComplete(1); // foundation (About, then steps 1 to 3)
-    expect(at).toBeGreaterThan(0);
-    let m = await measure();
-    expect(m.footing).toBeGreaterThan(ref.footing * 0.95);
-    expect(m.col).toBeLessThan(ref.col * 0.05);
-    expect(m.paneFills.some((f) => f === AMBER)).toBe(false);
+    let at = 0;
+    for (const [part, name] of [
+      [1, 'foundation:1'], // foundation: About, then steps 1 to 3
+      [2, 'structure:0'], // step 4
+      [3, 'envelope:0'], // step 5
+      [4, 'fitout:0'], // step 6
+    ] as const) {
+      at = await untilPartComplete(part, Math.max(0, at - 40));
+      expect(at, name).toBeGreaterThan(0);
+      await expectBuilt(lastStepOfPart(name));
+    }
 
-    at = await untilPartComplete(2, Math.max(0, at - 40));
-    expect(at).toBeGreaterThan(0); // structure (Process step 4)
-    m = await measure();
-    expect(m.col).toBeGreaterThan(ref.col * 0.95);
-    expect(m.wall).toBeLessThan(ref.wall * 0.15);
-    // The next part starts the moment this one ends, so allow the first 20 px of it
-    expect(Math.max(...m.frameOpacity)).toBeLessThan(0.25);
-
-    at = await untilPartComplete(3, Math.max(0, at - 40));
-    expect(at).toBeGreaterThan(0); // envelope (step 5)
-    m = await measure();
-    expect(m.wall).toBeGreaterThan(ref.wall * 0.95);
-    // The next part starts the moment this one ends, so allow the first 20 px of it
-    expect(Math.max(...m.frameOpacity)).toBeLessThan(0.25);
-
-    at = await untilPartComplete(4, Math.max(0, at - 40));
-    expect(at).toBeGreaterThan(0); // fit-out (step 6)
-    m = await measure();
-    expect(Math.min(...m.frameOpacity)).toBeGreaterThan(0.9);
-    expect(m.paneFills.some((f) => f === AMBER)).toBe(false);
+    expect((await litRooms(page)).lit, 'glazed, and no window is lit yet').toBe(0);
 
     // Reverse: from the finished building back to the top of the page
     await open(page, 'structure');
@@ -195,10 +174,8 @@ test.describe('Phase 11 — building as protagonist', () => {
       if (lenis) lenis.scrollTo(0, { immediate: true });
       else window.scrollTo(0, 0);
     });
-    await page.waitForTimeout(900);
-    m = await measure();
-    expect(m.wall).toBeLessThan(ref.wall * 0.05);
-    expect(m.paneFills.some((f) => f === AMBER)).toBe(false);
+    await waitForStep(page, 'plot');
+    expect((await sitePicture(page)).built).toBe(0);
   });
 
   test('reduced motion shows the finished, lit building where Work delivered is the stage', async ({
@@ -206,50 +183,46 @@ test.describe('Phase 11 — building as protagonist', () => {
   }, testInfo) => {
     test.skip(testInfo.project.use?.contextOptions?.reducedMotion !== 'reduce', 'Reduced only');
     await open(page, 'completion');
-    const fills = await page
-      .locator('.b-pane')
-      .evaluateAll((els) => els.map((e) => getComputedStyle(e).fill));
-    expect(fills).toHaveLength(15);
-    expect(fills.every((f) => f === AMBER)).toBe(true);
-    const ops = await page
-      .locator('.b-fit')
-      .evaluateAll((els) => els.map((e) => getComputedStyle(e).opacity));
-    expect(ops.every((o) => o === '1')).toBe(true);
+    await waitForStep(page, 'lit4');
+    expect((await sitePicture(page)).built, 'a whole step').toBe(stepIndex('lit4'));
+    const rooms = await litRooms(page);
+    expect(rooms.lit).toBe(rooms.of);
   });
 
-  test('building strokes and labels meet 3:1 against the site window on every section', async ({
+  test('dimension lines keep 3:1 and their measures 4.5:1, whatever part of the picture is under them', async ({
     page,
   }) => {
-    // Below 1024 px the drawing is a deliberate ghost behind the text (Phase 14D): its strokes are
-    // dark enough that limewash text keeps 4.5:1 over them, which phase-14d.spec.ts samples instead
-    test.skip((page.viewportSize()?.width ?? 0) < 1024, 'Muted background variant below 1024 px');
-    for (const id of STAGE_IDS) {
-      await open(page, id);
-      const failures = await page.evaluate((surface) => {
-        const lum = (rgb: string) => {
-          const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as number[];
-          const f = (v: number) => {
-            const c = v / 255;
-            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-          };
-          return 0.2126 * f(r ?? 0) + 0.7152 * f(g ?? 0) + 0.0722 * f(b ?? 0);
-        };
-        const ratio = (a: string, b: string) => {
-          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
-          return (hi + 0.05) / (lo + 0.05);
-        };
-        const bad: string[] = [];
-        document.querySelectorAll('.building-svg *').forEach((el) => {
-          const cs = getComputedStyle(el);
-          if (cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && cs.strokeOpacity !== '0') {
-            const r = ratio(cs.stroke, surface);
-            if (r < 3) bad.push(`${el.getAttribute('class')} stroke ${cs.stroke} ${r.toFixed(2)}`);
-          }
-        });
-        return bad;
-      }, SURFACE);
-      expect(failures, `${id}: ${failures.join('; ')}`).toEqual([]);
-    }
+    // Below 1024 px the dimensions would sit behind the text and are not shown
+    test.skip((page.viewportSize()?.width ?? 0) < 1024, 'No dimensions below 1024 px');
+    await open(page, 'completion');
+    const pairs = await page.evaluate(() => {
+      const style = (selector: string) =>
+        getComputedStyle(document.querySelector(selector) as Element);
+      return {
+        // An amber line lies on a wider dark one, and a measure on a dark plate
+        line: [style('.b-dim-stroke').stroke, style('.b-dim-edge').stroke] as const,
+        widths: [style('.b-dim-stroke').strokeWidth, style('.b-dim-edge').strokeWidth].map(
+          parseFloat,
+        ),
+        label: [style('.b-dim-label text').fill, style('.b-dim-label rect').fill] as const,
+      };
+    });
+    const luminance = (rgb: string) => {
+      const [r = 0, g = 0, b = 0] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      const f = (v: number) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = ([a, b]: readonly [string, string]) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    expect(pairs.line[0]).toBe(AMBER);
+    expect(ratio(pairs.line)).toBeGreaterThanOrEqual(3);
+    expect(ratio(pairs.label)).toBeGreaterThanOrEqual(4.5);
+    expect((pairs.widths[1] ?? 0) - (pairs.widths[0] ?? 0)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -353,7 +326,7 @@ test.describe('Phase 11 — page rules', () => {
       await open(page, id);
       const bad = await page.evaluate((amber) => {
         const allowed =
-          '.btn, .contact-submit-btn, .error-boundary-reload-btn, .b-pane, .b-dim, .b-dim-label, .hm-dim, .hm-dim-label, .hm-dim-label *, .loading-dimension-line, .loading-dimension-line *';
+          '.btn, .contact-submit-btn, .error-boundary-reload-btn, .b-dim-stroke, .b-dim-label text, .hm-dim, .hm-dim-label, .hm-dim-label *, .loading-dimension-line, .loading-dimension-line *';
         const out: string[] = [];
         document.querySelectorAll<HTMLElement | SVGElement>('body *').forEach((el) => {
           if (el.matches(allowed) || el.closest('.hm-dim-label, .loading-dimension-line')) return;

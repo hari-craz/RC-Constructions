@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { STEPS } from './helpers/site.ts';
 
 /*
  * Phase 15A: release candidate. Leftovers closed from the 14D list (see docs/DESIGN-REVIEW-phase-15a.md).
@@ -36,7 +37,7 @@ test.describe('Phase 15A: no JavaScript', () => {
       const page = await context.newPage();
       await page.goto('/');
       const house = page.locator('.hero-model-static .hm-svg');
-      const building = page.locator('.static-building .sb-svg');
+      const building = page.locator('.static-building-picture');
       await expect(house).toBeVisible();
       await expect(building).toBeVisible();
       expect(await house.locator('.hm-face').count()).toBeGreaterThan(100);
@@ -47,16 +48,15 @@ test.describe('Phase 15A: no JavaScript', () => {
         expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
         expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(size.width + 1);
       }
-      // Finished: four storeys of windows (15 of them), every one lit, an entrance and a name plate
-      expect(await building.locator('.sb-lit').count()).toBe(15);
-      expect(await building.locator('.sb-plate-text').textContent()).toBe('RC Constructions');
-      // Lit panes are the amber accent, flat, and the walls are limewash (the CSS reached the page)
-      const fills = await building.evaluate((svg) => ({
-        lit: getComputedStyle(svg.querySelector('.sb-lit') as Element).fill,
-        wall: getComputedStyle(svg.querySelector('.sb-wall') as Element).fill,
+      // Finished: the picture is the last step of the build, it has loaded, and it is described
+      const picture = await building.evaluate((el: HTMLImageElement) => ({
+        src: el.currentSrc,
+        width: el.naturalWidth,
+        alt: el.alt,
       }));
-      expect(fills.lit).not.toBe(fills.wall);
-      expect(fills.lit).not.toBe('rgb(0, 0, 0)');
+      expect(picture.src).toContain(`-${STEPS[STEPS.length - 1]}`);
+      expect(picture.width).toBeGreaterThan(1000);
+      expect(picture.alt).toMatch(/finished building/i);
       // The contact line is still there under both
       await expect(page.getByRole('link', { name: /@/ }).first()).toBeVisible();
       await context.close();
@@ -196,23 +196,29 @@ test.describe('Phase 15A: text over the building', () => {
     // then changes back as more text scrolls over it
     await walkTo(page, structure + 300);
     const changed = await page.evaluate(async (start) => {
-      const parts = [...document.querySelectorAll('.building-site-window svg *')];
+      const root = document.querySelector<HTMLElement>('.building-site-window');
+      if (!root) return ['no site window'];
+      const layers = [root, ...root.querySelectorAll('.building-scene, .building-picture')];
       const look = () =>
-        parts.map((e) => {
+        layers.map((e) => {
           const c = getComputedStyle(e);
-          return `${c.visibility} ${c.display} ${c.stroke} ${c.fill} ${c.opacity}`;
+          return `${c.visibility} ${c.display} ${c.opacity} ${c.filter} ${c.transform}`;
         });
-      const history = look().map((value) => [value]);
+      const before = look();
+      const built = () => `${root.dataset.scene}`;
+      const steps = [built()];
       const seen = new Set<string>();
       for (let y = start; y < start + 600; y += 24) {
         window.scrollTo(0, y);
         await new Promise((resolve) => setTimeout(resolve, 60));
         look().forEach((value, i) => {
-          const past = history[i] ?? [];
-          if (value === past[past.length - 1]) return;
-          if (past.includes(value)) seen.add(parts[i]?.getAttribute('class') ?? 'svg part');
-          past.push(value);
+          if (value !== before[i]) seen.add(`${layers[i]?.className} changed to ${value}`);
         });
+        const step = built();
+        if (step === steps[steps.length - 1]) continue;
+        // The build may move on here, never back
+        if (steps.includes(step)) seen.add(`back to ${step}`);
+        steps.push(step);
       }
       return [...seen];
     }, structure + 300);

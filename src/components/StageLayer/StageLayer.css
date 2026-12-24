@@ -22,7 +22,7 @@
     display: block;
     pointer-events: none;
 
-    /* Flat concrete (the hero) to flat formwork (the site); --morph-backdrop is set by lib/morph */
+    /* Flat concrete (the hero) to flat formwork (the site); --morph-backdrop follows the morph */
     background-color: color-mix(
       in srgb,
       var(--color-formwork-dark) calc(var(--morph-backdrop, 0) * 100%),

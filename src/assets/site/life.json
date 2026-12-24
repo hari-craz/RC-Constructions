@@ -1,0 +1,45 @@
+{
+  "scale": 1.25,
+  "car": {
+    "file": "car.webp",
+    "columns": 6,
+    "w": 336,
+    "h": 135,
+    "x": -409.6,
+    "y": 607.2,
+    "views": 36,
+    "step": 48.0,
+    "light": {
+      "file": "car-light.webp",
+      "columns": 1,
+      "w": 637,
+      "h": 80,
+      "x": -209.6,
+      "y": 640.0
+    }
+  },
+  "walkers": [
+    {
+      "file": "walker-1.webp",
+      "columns": 16,
+      "w": 68,
+      "h": 97,
+      "x": 620.0,
+      "y": 589.6,
+      "phases": 16,
+      "stride": 49.06,
+      "range": 300.0
+    },
+    {
+      "file": "walker-2.webp",
+      "columns": 16,
+      "w": 73,
+      "h": 102,
+      "x": 176.0,
+      "y": 585.6,
+      "phases": 16,
+      "stride": 52.09,
+      "range": 244.0
+    }
+  ]
+}

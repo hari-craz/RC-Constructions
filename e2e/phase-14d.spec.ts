@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { FRAME, GROUND_Y, sitePicture } from './helpers/site.ts';
 
 /*
  * Phase 14D: a maximum-detail house, the morph from the hero house into the building, and the
@@ -276,28 +277,30 @@ test.describe('Phase 14D, part B: the morph', () => {
     await page.waitForTimeout(4800);
     await stopAuto(page);
     await walkTo(page, await atMorph(page, 1));
-    const m = await page.evaluate(() => {
+    const plinth = await page.evaluate(() => {
       const stones = [...document.querySelectorAll('.stage-house .hm-stone')]
         .map((e) => e.getBoundingClientRect())
         .filter((r) => r.width > 0);
-      const line = document.querySelector('.b-ground-line')?.getBoundingClientRect();
-      // The footprint is the frame: the first and last pedestal stubs span it (their height is
-      // still scrubbed to nothing here, but their width is where the frame stands)
-      const stubs = [...document.querySelectorAll('.b-stub')].map((e) => e.getBoundingClientRect());
-      const first = stubs[0];
-      const last = stubs[stubs.length - 1];
       return {
         left: Math.min(...stones.map((r) => r.left)),
         right: Math.max(...stones.map((r) => r.right)),
         bottom: Math.max(...stones.map((r) => r.bottom)),
-        ground: line ? line.top + line.height / 2 : -1,
-        slabLeft: first?.left ?? -1,
-        slabRight: (last?.right ?? -1) + 10 * ((last?.width ?? 0) / 80),
       };
     });
-    expect(Math.abs(m.bottom - m.ground), 'plinth bottom vs ground line').toBeLessThanOrEqual(3);
-    expect(Math.abs(m.left - m.slabLeft), 'plinth left vs footprint').toBeLessThanOrEqual(12);
-    expect(Math.abs(m.right - m.slabRight), 'plinth right vs footprint').toBeLessThanOrEqual(12);
+    // The footprint is where the building's frame will stand in the picture
+    const { unit, x0, y0 } = await sitePicture(page);
+    expect(
+      Math.abs(plinth.bottom - (y0 + GROUND_Y * unit)),
+      'plinth bottom vs ground line',
+    ).toBeLessThanOrEqual(3);
+    expect(
+      Math.abs(plinth.left - (x0 + FRAME.left * unit)),
+      'plinth left vs footprint',
+    ).toBeLessThanOrEqual(12);
+    expect(
+      Math.abs(plinth.right - (x0 + FRAME.right * unit)),
+      'plinth right vs footprint',
+    ).toBeLessThanOrEqual(12);
   });
 
   test('anchor jumps land on the right state: house gone after the hero, none of it left behind', async ({

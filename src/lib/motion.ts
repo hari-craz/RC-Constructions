@@ -127,56 +127,36 @@ export const MOTION = {
     readingShare: 0.34,
   },
   building: {
-    // While the foundation is drawn the whole drawing is lifted (and may be scaled) so the site
-    // fills the window; it settles to its resting frame as the structure rises (process step 4)
-    siteCameraScale: 1,
-    siteCameraLiftDesktop: 270,
-    siteCameraLiftPhone: 190,
-    stageStart: 'top 85%',
-    stageEnd: 'top 20%',
+    // While the foundation is dug the site picture is lifted, so the pit fills the window; it
+    // settles to its resting frame as the structure rises (process step 4). Drawing units.
+    siteCameraLiftDesktop: 165,
+    siteCameraLiftPhone: 120,
     strokeEase: 'power2.out',
     fillEase: 'power1.inOut',
-    digDuration: 0.5,
-    footingDuration: 0.3,
-    footingStagger: 0.08,
-    foundationDrawDuration: 0.3,
-    columnRiseDuration: 0.3,
-    columnRiseStagger: 0.06,
-    levelDuration: 0.5,
-    levelStagger: 0.55,
-    slabDrawDuration: 0.5,
-    slabDrawStagger: 0.55,
-    memberDuration: 0.3,
-    memberStagger: 0.06,
-    starterStagger: 0.02,
-    wallDuration: 0.4,
-    wallStagger: 0.12,
-    wallFillDuration: 0.4,
-    detailDuration: 0.4,
-    detailStagger: 0.04,
-    windowLitStagger: 0.05,
-    windowSwitchDuration: 0.01,
-    dimensionDrawDuration: 0.5,
-    dimensionLabelDelay: 0.3,
-    /** Rooftop, external works and landscaping are built one item at a time. */
-    siteItemDuration: 0.4,
-    siteItemStagger: 0.3,
     /** The first part of the foundation (excavation) is scrubbed over at least this much scroll (viewports). */
     foundationMinViewport: 0.25,
+    /** The amber dimensions, as shares of the part of the build they belong to. */
+    depthDimension: [0.7, 0.96],
+    depthDimensionFade: 0.1,
+    buildingDimensions: [0.55, 0.98],
+    buildingDimensionsFade: 0.12,
   },
-  /** The car and the people on the finished site (viewBox units and seconds). */
+  /** The rendered pictures of the site (src/components/Building/scene). */
+  scene: {
+    /** Pictures requested at the same time. */
+    parallelLoads: 4,
+    /** A step arrives behind a soft edge: its depth, as a share of the step, and how many strips draw it. */
+    revealSoftness: 0.28,
+    revealStrips: 16,
+  },
+  /** The car and the people on the finished site (drawing units a second, and seconds). */
   siteLife: {
-    carSpeed: 170,
-    carParkSeconds: 2,
-    carAwaySeconds: 1,
-    /** How far right of its parking spot the car is out of view, and how far left it comes from. */
-    carExit: 900,
-    carEnter: -400,
-    wheelRadius: 12,
-    walkSpeed: 26,
-    walkRange: 150,
-    stepSeconds: 0.45,
-    legSwingDegrees: 22,
+    carSpeed: 230,
+    carAwaySeconds: 3.5,
+    walkSpeed: 46,
+    maxStepSeconds: 0.1,
+    /** They fade in over this share of the landscaping, once the road and pavement are laid. */
+    fadeIn: 0.06,
   },
   stats: {
     countDuration: 1.6,

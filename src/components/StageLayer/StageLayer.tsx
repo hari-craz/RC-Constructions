@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useScroll } from '../../hooks/useScroll';
-import { startMorph } from '../../lib/morph';
+import { backdropMix, followMorph, startMorph } from '../../lib/morph';
 import './StageLayer.css';
 
 /**
@@ -14,11 +14,13 @@ import './StageLayer.css';
  */
 export function StageLayer() {
   const { reducedMotion } = useScroll();
+  const backdropRef = useRef<HTMLDivElement>(null);
   useEffect(() => startMorph(reducedMotion), [reducedMotion]);
+  useEffect(() => followMorph(backdropRef.current, '--morph-backdrop', backdropMix), []);
 
   return (
     <>
-      <div className="stage-backdrop" aria-hidden="true" />
+      <div ref={backdropRef} className="stage-backdrop" aria-hidden="true" />
       <svg className="hm-svg stage-house" aria-hidden="true" focusable="false" />
     </>
   );
