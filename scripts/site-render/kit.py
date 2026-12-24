@@ -122,9 +122,9 @@ class Batch:
                 self.verts.append(tuple(centre + a * (math.cos(t) * rad) + b * (math.sin(t) * rad * squash)))
         for i in range(n):
             j = (i + 1) % n
-            self.faces.append((base + i, base + j, base + n + j, base + n + i))
-        self.faces.append(tuple(base + i for i in reversed(range(n))))
-        self.faces.append(tuple(base + n + i for i in range(n)))
+            self.faces.append((base + i, base + n + i, base + n + j, base + j))
+        self.faces.append(tuple(base + i for i in range(n)))
+        self.faces.append(tuple(base + n + i for i in reversed(range(n))))
         return self
 
     def poly(self, points):

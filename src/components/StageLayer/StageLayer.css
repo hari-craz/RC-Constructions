@@ -3,7 +3,7 @@
   display: none;
 }
 
-/* The house layer: carries the hero house above the site window while it lands and dissolves */
+/* The house layer: carries the hero house above the site window while it lands and comes apart */
 .stage-house {
   position: fixed;
   inset: 0;
@@ -11,7 +11,7 @@
   width: 100%;
   height: 100dvh;
   pointer-events: none;
-  overflow: visible;
+  overflow: hidden;
 }
 
 @media (width < 1024px) {

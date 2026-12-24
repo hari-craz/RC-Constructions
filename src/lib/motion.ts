@@ -27,89 +27,83 @@ export const MOTION = {
     totalDuration: 2.6,
     ease: 'power2.out',
   },
-  /* The hero 3D house (src/lib/model3d and src/components/HeroModel) */
+  /* The hero house (src/components/HeroModel) */
   model3d: {
-    /** Seconds per revolution about y while auto-rotating, and the gentle bob on x. */
-    autoSeconds: 20,
-    bobDeg: 8,
-    bobSeconds: 9,
-    bobRampSeconds: 1,
-    /** Auto-rotate redraws at most this many times a second. */
-    autoFps: 30,
-    /** Auto-rotate resumes after this long without interaction. */
-    resumeMs: 3000,
+    /** It turns by itself: seconds per revolution. A drag's speed runs over into it by this decay (per second). */
+    autoSeconds: 26,
+    speedDecay: 2.2,
+    /** Slower than this (deg/s) counts as standing still. */
+    restSpeed: 0.5,
+    maxFps: 60,
     /** The hint line stays this long unless the visitor interacts first. */
     hintMs: 6000,
-    /** Each button or key press, and how long the ease takes. */
+    /** Each key press, and how quickly it is followed (seconds). */
     stepDeg: 15,
-    stepSeconds: 0.25,
-    /** Pointer drag: degrees per pixel, inertia decay per second and the stop speed (deg/s). */
-    dragDegPerPx: 0.45,
-    inertiaDecay: 3.5,
-    inertiaMinSpeed: 4,
-    /** A fling never spins faster than this (deg/s), whatever the pointer events' timing; its travel (speed / inertiaDecay) stays under half a turn. */
-    inertiaMaxSpeed: 360,
-    tiltLimitDeg: 80,
-    /** Roll while twisting with two fingers or dragging with Shift. */
-    rollDegPerPx: 0.4,
-    /** Rest pose (three-quarter view) and a mild perspective (1 / eye distance in model units). */
-    restRx: 16,
-    restRy: -35,
-    restRz: 0,
+    stepSeconds: 0.12,
+    /** Drag: degrees per pixel, the fastest fling (deg/s), and how long a hand rests before letting go means no fling. */
+    dragDegPerPx: 0.4,
+    maxSpeed: 360,
+    holdMs: 80,
+    /** How the house stands at first, and how far it can be tilted (the garden hides what is under it). */
+    restTurn: -35,
+    restTilt: 14,
+    tiltMin: 4,
+    tiltMax: 42,
     restInvDistance: 1 / 60,
-    /** Axis gizmo reach in drawing units. */
-    gizmoLength: 36,
-    /** Dimension label text is never drawn smaller than this on screen (px), and lines shorter than this many drawing units are hidden. */
-    minLabelPx: 12,
-    minDimensionUnits: 70,
-    /** The house holds the rest angle this long before auto-rotate starts. */
-    restHoldMs: 600,
-    /** Seconds the house takes to raise itself on first load (stage by stage). */
-    introSeconds: 3.2,
-    /**
-     * Taking the house down, top first, as shares of the dissolve: roof, upper storey, ground
-     * storey, porch. Each fades by opacity and settles a little downward; the plinth stays.
-     */
-    dissolveWindows: [
-      [0, 0.4],
-      [0.2, 0.62],
-      [0.4, 0.86],
-      [0.5, 0.9],
-    ],
-    dissolveSettleMetres: 0.45,
-    /** Surface hairlines closer than this on screen are left out; they return this long after a turn stops on phones. */
-    minLinePx: 1.5,
-    lodRestoreMs: 120,
-    /** Overlay layout below 1024 px: where the house centres in the hero and how much of the width it may use. */
-    overlayCentreY: 0.49,
-    overlayFill: 0.96,
-    /** The share of its container the house's bounding sphere may fill at any rotation (it never clips). */
-    heroFill: 0.98,
+    /** The front of the garden looks this much wider than it is; the metres of height kept free for the house. */
+    perspectiveRoom: 1.04,
+    heightRoom: 17,
+    /** The share of the width the garden takes: beside the headline, and above it below 1024 px. */
+    heroFill: 1,
+    /** Pixels kept free between the headline and the garden on desktop. */
+    headlineGap: 24,
+    overlayFill: 1.06,
+    /** Below 1024 px the house stands above the text if this share of the screen is free there, else beside it. */
+    overlayRoom: 0.3,
+    /** Seconds the house takes to be put together on first load. */
+    introSeconds: 2.6,
+    /** Coming apart, each piece takes this share of the whole time; metres it rises, its way outwards, and when it fades. */
+    pieceShare: 0.3,
+    pieceLift: 3.6,
+    pieceSpread: 0.34,
+    pieceFadeFrom: 0.35,
+    /** Pixels: at most this many per CSS pixel and in all; the large light picture is for windows wider than this. */
+    maxDensity: 2,
+    maxPixels: 3_600_000,
+    largeLightFrom: 1700,
+    coarsestPicture: 2.5,
+    /** If most of this many frames take longer than this, the next smaller drawing size is used. */
+    qualities: [1, 0.72, 0.5],
+    framesJudged: 40,
+    slowFrameMs: 34,
+    statsMs: 250,
   },
   /*
    * The morph from the hero house to the building (src/lib/morph.ts). m runs 0 to 1 while the About
    * sheet arrives; every number below is a share of m. Scrubbed by scroll, so it reverses exactly.
    */
   morph: {
-    /** The house reaches its front elevation (orthographic) by this share. */
+    /** The house has turned its front to the viewer by this share. */
     frontEnd: 0.25,
     /** It moves and scales until its ground line and width match the building's footprint. */
     landStart: 0.05,
     landEnd: 0.45,
-    /** Its palette steps one tone darker and its ink turns to steel as it meets the dark window. */
-    recolourStart: 0.2,
-    recolourEnd: 0.45,
+    /** It is this much narrower than the building, so its side and its eaves stay inside the window. */
+    landWidth: 0.92,
+    /** On desktop the way to the site may start this far left (share of the width); by the time the house comes apart it stays inside the window. */
+    wayLeft: 0.25,
     /** The site window slides in (desktop) or the drawing appears behind the text (phones). */
     windowStart: 0.3,
     windowEnd: 0.5,
-    /** The house dissolves top first: roof, upper storey, ground storey, porch. */
+    /** The house comes apart piece by piece: roof, upper storey, ground storey, porch. */
     dissolveStart: 0.5,
     dissolveEnd: 0.92,
     /** Below 1024 px the house is dimmed (to a ghost that text can be read over) across this stretch of the dissolve. */
     dimEnd: 0.6,
-    /** The ground hairlines fade out by this share. */
-    groundFadeEnd: 0.4,
-    /** The controls and hint (low in the hero) go first. */
+    /** Its garden fades out before it lands on the plot. */
+    gardenFadeStart: 0.12,
+    gardenFadeEnd: 0.36,
+    /** The hint goes first. */
     controlsFadeEnd: 0.1,
     /** Below 1024 px: the hero text fades, then the stage backdrop turns from concrete to formwork. */
     heroTextFadeStart: 0.03,
@@ -131,6 +125,9 @@ export const MOTION = {
     // settles to its resting frame as the structure rises (process step 4). Drawing units.
     siteCameraLiftDesktop: 165,
     siteCameraLiftPhone: 120,
+    // The camera of the site pictures (scripts/site-render/kit.py): metres to the side of the
+    // building, above the ground and in front of it, and the width of the building it looks at
+    siteCamera: { aside: -25, height: 8.2, distance: 56, footprintMetres: 22.4 },
     strokeEase: 'power2.out',
     fillEase: 'power1.inOut',
     /** The first part of the foundation (excavation) is scrubbed over at least this much scroll (viewports). */

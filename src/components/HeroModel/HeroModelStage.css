@@ -1,0 +1,66 @@
+/* Layout of the hero house: the area it can be dragged in, its canvas and the hint. */
+.hero-model-widget {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-model-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: grab;
+
+  /* Vertical swipes still scroll the page; horizontal drags turn the house */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hero-model-stage:active {
+  cursor: grabbing;
+}
+
+.hero-model-stage:focus-visible {
+  outline: 2px solid var(--color-formwork-dark);
+  outline-offset: 2px;
+}
+
+/* Placed by the controller: it covers the way from the hero to the site and moves between the two */
+.hero-model-canvas {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.hero-model-hint {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  opacity: var(--hm-hint-opacity, 1);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  color: var(--color-formwork-dark);
+  pointer-events: none;
+}
+
+.hero-model-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (width < 1024px) {
+  .hero-model-hint {
+    top: var(--space-2);
+    right: var(--page-gutter);
+    bottom: auto;
+  }
+
+  .hero-model-still {
+    height: 55%;
+  }
+}

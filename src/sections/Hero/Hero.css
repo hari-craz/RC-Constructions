@@ -122,8 +122,8 @@
 }
 
 /*
- * Phones and tablets: the house is the hero's background and the text overlays it. The house
- * fills the whole hero behind the headline; the controls sit in a strip at the top.
+ * Phones and tablets: the house stands above the headline (beside it on low, wide screens), in the
+ * fixed layer behind the page.
  */
 @media (width < 1024px) {
   /* The hero is transparent: the backdrop and the house sit in the fixed layers behind it */

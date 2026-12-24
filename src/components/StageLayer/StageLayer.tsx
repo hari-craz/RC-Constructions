@@ -5,11 +5,11 @@ import './StageLayer.css';
 
 /**
  * The fixed layers behind (and over) the page: the flat backdrop that turns from the hero's concrete
- * to the site's formwork, and the svg that carries the hero house once it leaves the hero. It also
+ * to the site's formwork, and the layer that carries the hero house once it leaves the hero. It also
  * starts the morph clock, which follows the scroll and publishes `data-morph-progress`.
  *
  * Both are decorative: no pointer events, hidden from assistive technology. Below 1024 px they sit
- * under the sheets (the building layer is between them); on desktop only the house svg is used, above
+ * under the sheets (the building layer is between them); on desktop only the house layer is used, above
  * the site window.
  */
 export function StageLayer() {
@@ -21,7 +21,7 @@ export function StageLayer() {
   return (
     <>
       <div ref={backdropRef} className="stage-backdrop" aria-hidden="true" />
-      <svg className="hm-svg stage-house" aria-hidden="true" focusable="false" />
+      <div className="stage-house" aria-hidden="true" />
     </>
   );
 }
