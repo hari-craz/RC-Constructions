@@ -92,6 +92,11 @@ export class ModelController {
   ) {
     this.still = opts.reducedMotion;
     this.built = this.still ? 1 : 0;
+    // Without a graphics card a moving house starts light; one that stands still is drawn once, in full
+    if (renderer.slow && !this.still) {
+      this.quality = M.qualities.length - 1;
+      this.easy = true;
+    }
     this.bind();
   }
 

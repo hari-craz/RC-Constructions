@@ -127,8 +127,23 @@ interface Program {
 const CORNER_BYTES = 12;
 const PLANT_FLOATS = 7;
 
+/** The names of the software renderers of Chrome, Linux and Windows. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+function drawsOnProcessor(gl: WebGL2RenderingContext): boolean {
+  let name = String(gl.getParameter(gl.RENDERER));
+  // Chrome and Safari give the real name only here; Firefox gives it above, and warns if asked here
+  if (/^WebKit/.test(name)) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  }
+  return SOFTWARE.test(name);
+}
+
 export class HouseRenderer {
   private readonly gl: WebGL2RenderingContext;
+  /** There is no graphics card: the browser draws every pixel on the processor. */
+  readonly slow: boolean;
   private house: Program | null = null;
   private plants: Program | null = null;
   private houseArray: WebGLVertexArrayObject | null = null;
@@ -146,6 +161,7 @@ export class HouseRenderer {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, stencil: false });
     if (!gl) throw new Error('WebGL 2 is not available');
     this.gl = gl;
+    this.slow = drawsOnProcessor(gl);
   }
 
   /** The two halves of the setup, so neither blocks the page for long. */

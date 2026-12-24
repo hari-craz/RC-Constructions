@@ -144,3 +144,27 @@
     opacity: var(--morph-hero-text, 1);
   }
 }
+
+/*
+ * Low screens, such as a phone held sideways: the headline is sized by the height as well, so its
+ * first line stands clear of the header. Lower still, the hero grows instead of hiding it.
+ */
+@media (height < 500px) {
+  .hero-content {
+    padding-top: calc(var(--nav-height) + var(--space-2));
+    padding-bottom: var(--space-6);
+    box-sizing: border-box;
+  }
+
+  .hero-headline {
+    font-size: min(var(--font-size-display-hero), 19svh);
+  }
+
+  .hero-text-block {
+    gap: var(--space-3);
+  }
+
+  .hero-tagline {
+    min-height: 0;
+  }
+}

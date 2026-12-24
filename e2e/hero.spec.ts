@@ -30,6 +30,38 @@ test.describe('Phase 4 — Pinned Hero & 3D house', () => {
     expect(scanResults.violations).toEqual([]);
   });
 
+  test('a phone held sideways: the whole headline and the button are clear of the header', async ({
+    page,
+  }) => {
+    for (const [width, height] of [
+      [932, 430],
+      [812, 375],
+      [667, 375],
+      [640, 360],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const at = () =>
+        page.evaluate(() => {
+          const box = (selector: string) =>
+            (document.querySelector(selector) as Element).getBoundingClientRect();
+          return {
+            clear: box('.hero-headline').top - box('.nav-bar').bottom,
+            left: window.innerHeight - box('.hero-cta-group').bottom,
+          };
+        });
+      // The page may still be laying itself out for the new size
+      await expect
+        .poll(
+          async () => {
+            const { clear, left } = await at();
+            return Math.min(clear, left);
+          },
+          { message: `${width}x${height}` },
+        )
+        .toBeGreaterThan(8);
+    }
+  });
+
   test('nav bar switches tone when scrolling from hero to about', async ({ page }, testInfo) => {
     // Only test live tone change on non-reduced-motion desktop Chrome
     if (testInfo.project.use?.contextOptions?.reducedMotion === 'reduce') {

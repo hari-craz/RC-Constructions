@@ -98,7 +98,7 @@ describe('the house at rest', () => {
     '390x844': [{ left: 0, top: 57, width: 390, height: 479 }, M.overlayFill],
     '375x667': [{ left: 0, top: 57, width: 375, height: 306 }, M.overlayFill],
     '768x1024': [{ left: 0, top: 57, width: 768, height: 600 }, M.overlayFill],
-    '812x375': [{ left: 449, top: 57, width: 363, height: 318 }, M.overlayFill],
+    '812x375': [{ left: 400, top: 57, width: 412, height: 318 }, M.overlayFill],
   };
   // The outermost leaves may pass the edge a little at some turns
   const LEAVES = 0.09;

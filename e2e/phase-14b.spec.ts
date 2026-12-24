@@ -34,7 +34,8 @@ async function longestEmptyRun(page: Page, sheetTopCss: number): Promise<number>
   const png = await page.screenshot();
   return page.evaluate(
     async ([b64, topCss]) => {
-      const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+      // Not fetched: the container's security policy blocks data addresses
+      const blob = new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]);
       const bmp = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = bmp.width;
@@ -167,7 +168,8 @@ test.describe('Phase 14B: leftovers', () => {
       const png = await page.screenshot();
       const px = await page.evaluate(
         async ([b64, nav]) => {
-          const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+          // Not fetched: the container's security policy blocks data addresses
+          const blob = new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]);
           const bmp = await createImageBitmap(blob);
           const c = document.createElement('canvas');
           c.width = bmp.width;

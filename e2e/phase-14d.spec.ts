@@ -178,18 +178,23 @@ test.describe('Phase 14D, part C: the full-bleed background below 1024 px', () =
           return out;
         });
         // Hide all text, then read the pixels that were behind it
-        await page.addStyleTag({
-          content:
+        // (a constructed sheet: the container's security policy blocks added style elements)
+        await page.evaluate(() => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(
             '*{color:transparent !important;text-shadow:none !important;caret-color:transparent !important}',
+          );
+          document.adoptedStyleSheets = [sheet];
         });
         await page.waitForTimeout(120);
         const png = await page.screenshot();
         await page.evaluate(() => {
-          document.head.lastElementChild?.remove();
+          document.adoptedStyleSheets = [];
         });
         const worst = await page.evaluate(
           async ([b64, list]) => {
-            const blob = await (await fetch(`data:image/png;base64,${b64}`)).blob();
+            // Not fetched: the container's security policy blocks data addresses
+            const blob = new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]);
             const bmp = await createImageBitmap(blob);
             const c = document.createElement('canvas');
             c.width = bmp.width;
