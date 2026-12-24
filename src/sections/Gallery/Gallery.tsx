@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { Sheet } from '../../components/SheetStack';
 import { GALLERY_CONTENT, type GalleryShot } from '../../content/gallery';
 import { GALLERY_SECTION } from '../../data/stages';
+import { useFirstInput } from '../../hooks/useFirstInput';
 import { Lightbox } from './Lightbox';
 import './Gallery.css';
 
@@ -16,6 +17,8 @@ function ratio(shot: GalleryShot) {
 export function Gallery() {
   const [index, setIndex] = useState<number | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  // On a phone the browser would fetch half the photos before the visitor has moved at all
+  const wanted = useFirstInput();
 
   return (
     <Sheet id={stage.sectionId} tone={stage.tone} className="gallery-sheet">
@@ -50,8 +53,12 @@ export function Gallery() {
                   >
                     <img
                       className="gallery-photo"
-                      src={shot.small}
-                      srcSet={`${shot.small} ${shot.smallWidth}w, ${shot.src} ${shot.width}w`}
+                      src={wanted ? shot.small : undefined}
+                      srcSet={
+                        wanted
+                          ? `${shot.small} ${shot.smallWidth}w, ${shot.src} ${shot.width}w`
+                          : undefined
+                      }
                       sizes={`(width < 640px) 100vw, ${Math.ceil((ratio(shot) / total) * 100)}vw`}
                       width={shot.width}
                       height={shot.height}

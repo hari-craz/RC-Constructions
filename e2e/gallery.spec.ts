@@ -28,6 +28,22 @@ test.describe('Gallery', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('neither the photos nor the building are fetched before the first input', async ({
+    page,
+  }) => {
+    const fetched: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (/^\/projects\/|\/Building-|\.webp$/.test(pathname)) fetched.push(pathname);
+    });
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    expect(fetched).toEqual([]);
+    await page.keyboard.press('Shift');
+    await expect(page.locator('.gallery-photo').first()).toHaveAttribute('src', /webp$/);
+    await expect(page.locator('.building-site-window')).toBeAttached();
+  });
+
   test('covers the building window: the photos are on top across the whole width', async ({
     page,
     isMobile,
