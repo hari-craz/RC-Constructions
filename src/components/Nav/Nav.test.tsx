@@ -63,7 +63,7 @@ describe('Nav', () => {
     const links = within(sections).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       'Principles',
-      'Gallery',
+      'What we built',
       'Process',
       'Track record',
       'Services',

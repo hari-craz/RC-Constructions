@@ -43,10 +43,10 @@ export const ABOUT_SECTION: SectionConfig = {
 /** Full-width photographs, above the site window. */
 export const GALLERY_SECTION: SectionConfig = {
   sectionId: 'gallery',
-  name: 'Gallery',
+  name: 'What we built',
   tone: 'dark',
   window: false,
-  navLabel: 'Gallery',
+  navLabel: 'What we built',
 };
 
 export const PROCESS_SECTION: SectionConfig = {

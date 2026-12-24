@@ -60,7 +60,7 @@ const rows: GalleryShot[][] = ROWS.map((row) =>
 );
 
 export const GALLERY_CONTENT = {
-  title: 'Gallery',
+  title: 'What we built',
   intro: 'Fronts, halls, kitchens and staircases. Select a photo to see it large.',
   rows,
 };

@@ -19,7 +19,7 @@ const ORDER = [
 ];
 const NAV_LABELS = [
   'Principles',
-  'Gallery',
+  'What we built',
   'Process',
   'Track record',
   'Services',
@@ -522,7 +522,7 @@ test.describe('Phase 14: header section indicator', () => {
   const clear = (a: DOMRect | null, b: DOMRect | null) =>
     !a || !b || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 
-  for (const width of [1280, 1440, 1904]) {
+  for (const width of [1280, 1366, 1440, 1480, 1904]) {
     test(`links at ${width}: order, current marked, sizes, no collisions`, async ({
       page,
       isMobile,
@@ -552,6 +552,9 @@ test.describe('Phase 14: header section indicator', () => {
         expect(m.family).toContain('Newsreader');
         expect(m.caps).toBe('none');
       }
+      // The action stays on screen, with room for a scrollbar (the test browser hides its own).
+      const action = await page.locator('.nav-zone-window .nav-link').boundingBox();
+      expect((action?.x ?? width) + (action?.width ?? 0)).toBeLessThanOrEqual(width - 17);
       const underline = await page
         .locator('.nav-sections-link[aria-current="true"]')
         .evaluate((e) => getComputedStyle(e).textDecorationThickness);

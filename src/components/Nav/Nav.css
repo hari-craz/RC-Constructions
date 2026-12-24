@@ -261,6 +261,21 @@
   }
 }
 
+/* Laptops: closer links, so the seven names and the action stay inside the window half */
+@media (1280px <= width < 1480px) {
+  .nav-zone-window {
+    gap: var(--space-4);
+  }
+
+  .nav-sections-list {
+    gap: 0;
+  }
+
+  .nav-sections-link {
+    padding: 0 var(--space-2);
+  }
+}
+
 /* On the smallest phones the mark alone stands for the logo so the header never collides */
 @media (width < 480px) {
   .nav-bar .logo-wordmark {

@@ -71,7 +71,7 @@ describe('story order and stage map', () => {
   it('lists indicator sections in page order and resolves the about alias', () => {
     expect(NAV_SECTIONS.map((s) => s.navLabel)).toEqual([
       'Principles',
-      'Gallery',
+      'What we built',
       'Process',
       'Track record',
       'Services',
